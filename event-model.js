@@ -400,6 +400,46 @@ function mergeAdjacentReadModelDuplicates(elements, edges, rank, dupeMap) {
   };
 }
 
+// A screen fed by a read model that sits to its right closes a loop — e.g. a
+// form whose own submissions it lists (`room_ui → addRoom → roomAdded →
+// roomInventory → room_ui`). The edge back into the screen can only be drawn
+// right-to-left, against time. Event Modeling draws the screen again later on
+// the timeline instead, so give each such edge a copy of the screen in its
+// source's column, directly above the read model, drawn dashed like a
+// read-model copy. Ranks are a topological order of the forward edges, so an
+// edge into a ui whose source ranks later is exactly a back-edge.
+function expandBackEdgeUiDuplicates(elements, edges, rank) {
+  const elById = new Map(elements.map((el) => [el.id, el]));
+  const newElements = [...elements];
+  const newEdges = [...edges];
+  const aliases = new Map();
+  const count = new Map();
+
+  for (let j = 0; j < newEdges.length; j++) {
+    const e = newEdges[j];
+    const target = elById.get(e.to);
+    if (!target || target.kind !== "ui") continue;
+    const fromRank = rank.get(e.from);
+    const toRank = rank.get(e.to);
+    if (fromRank === undefined || toRank === undefined || fromRank <= toRank) continue;
+
+    const n = (count.get(target.id) || 0) + 1;
+    count.set(target.id, n);
+    const dupId = `${target.id}__dup_back_${n}`;
+    newElements.push({
+      ...target,
+      id: dupId,
+      reads: [],
+      isDuplicate: true,
+      originalId: target.id,
+    });
+    rank.set(dupId, fromRank);
+    newEdges[j] = { ...e, to: dupId };
+    aliases.set(dupId, target.id);
+  }
+  return { elements: newElements, edges: newEdges, aliases };
+}
+
 // Renumber column ranks to consecutive integers, removing any gaps left by
 // manual overrides (e.g. when a read model is shifted leftward into its first
 // source's column, the column it previously occupied becomes empty).
@@ -414,12 +454,12 @@ function packColumns(rank) {
 // duplicate, outgoing from the rightmost duplicate). Rewrite each slice's
 // nodeIds to reference the actually-rendered endpoints, so bounding boxes
 // snap to what's drawn instead of stretching back to the original.
-function rewriteSliceNodeIdsForDuplicates(slices, edges, dupeMap) {
+function rewriteSliceNodeIdsForDuplicates(slices, edges, dupeMap, uiAliases) {
   if (!slices || slices.length === 0) return;
-  if (!dupeMap || dupeMap.size === 0) return;
+  if ((!dupeMap || dupeMap.size === 0) && (!uiAliases || uiAliases.size === 0)) return;
 
-  const originalByDup = new Map();
-  for (const info of dupeMap.values()) {
+  const originalByDup = new Map(uiAliases || []);
+  for (const info of (dupeMap || new Map()).values()) {
     for (const d of info.duplicates) originalByDup.set(d.id, info.originalId);
   }
   const sameOrAlias = (actualId, declaredId) =>
@@ -479,12 +519,21 @@ function layoutEventModel(model) {
     dupeMap
   ));
 
+  // 3c. Redraw a screen that a read model feeds from its right as a dashed
+  //     copy above that read model, rather than an arrow running backwards.
+  let uiAliases;
+  ({ elements, edges, aliases: uiAliases } = expandBackEdgeUiDuplicates(
+    elements,
+    edges,
+    rank
+  ));
+
   // 4. Pack columns to close gaps left by the overrides.
   packColumns(rank);
 
   // 5. Rewrite each slice's nodeIds to reference the actually-rendered
   //    endpoints (duplicates instead of originals where edges were rerouted).
-  rewriteSliceNodeIdsForDuplicates(model.slices, edges, dupeMap);
+  rewriteSliceNodeIdsForDuplicates(model.slices, edges, dupeMap, uiAliases);
 
   // DCB models declare events without an aggregate qualifier. When any such
   // event exists, synthesize a single "Events" lane below the time lane to
