@@ -49,6 +49,12 @@ eventModel
 		roomType: string
 		capacity: int
 	}
+	readModel roomInventory["Room Inventory"] {
+		*roomNumber: int
+		floor: int
+		roomType: string
+		capacity: int
+	}
 	readModel avail["Room Availability"] {
 		*roomNumber: int
 		*night: date
@@ -59,6 +65,10 @@ eventModel
 	slice add_room["Add Room"]
 		room_ui-->addRoom
 		addRoom-->roomAdded
+
+	slice view_room_inventory["View Room Inventory"]
+		roomAdded-->roomInventory
+		roomInventory-->room_ui
 
 	externalEvent weekElapsed["Week Elapsed"] {
 		occurredAt: date
