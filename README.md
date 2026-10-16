@@ -300,6 +300,28 @@ lowercase, and generation derives the exception type from them
 existing specs keep parsing — but without it a generator has to invent one, and
 inventing it from the message means rewording the message silently breaks clients.
 
+### Expressing that nothing happened
+
+A `then` block lists the complete set of outcomes: anything not listed did not happen. So a `then` with no items asserts that **nothing was emitted and nothing failed**. That is the shape of an idempotent no-op: a clock tick for a week already extended, a command whose work is already done, an automation with nothing to act on.
+
+```mermaid
+sliceTests
+	test["Ignores a second tick in the same week"]
+		given
+			domainEvent["Booking Window Extended"] {
+				weekOf: date = 2026-10-12
+			}
+		when
+			externalEvent["Week Elapsed"] {
+				occurredAt: date = 2026-10-16
+			}
+		then
+```
+
+Use an empty `then` for Command, Automation and Translation tests. A View's empty result still uses `none[...]`, because it is an answer the screen shows and the label carries that message.
+
+Completeness applies to whole items only. Inside an item, an omitted field still means "don't care", so leaving a field out cannot assert that it is empty.
+
 ### Authoring tests in slice spec files
 
 The [`spec-slices` skill](#claude-code-plugin) stamps out one markdown spec file per slice declared in your `eventModel`, into a sibling `<model>-slices/` directory. Each spec has three sections:

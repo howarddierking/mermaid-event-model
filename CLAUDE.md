@@ -103,6 +103,15 @@ the shared data-section syntax.
 `then` may contain a mix of emitted events, read-model states, errors, and — for
 a View slice's query — a `none[...]` empty result.
 
+A `then` block's items are the complete set of outcomes: anything not listed did
+not happen. So a `then` with no items asserts that **nothing was emitted and
+nothing failed** — the shape of an idempotent no-op (a repeated tick, a command
+whose work is already done, an automation with nothing to act on). Use it for
+Command, Automation and Translation tests; keep `none[...]` for a View's empty
+result, which is an answer the screen shows and carries its message. This
+completeness is item-level only: inside an item, an omitted field still means
+"don't care", so omission cannot assert that a field is empty.
+
 ## Conventions
 
 - Element ids are lowercase/snake_case; human-readable text goes in the

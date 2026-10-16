@@ -28,6 +28,9 @@ import * as d3 from "d3";
 //                                       is simply nothing to show)
 //               ...
 //
+//   `then` lists the complete set of outcomes, so a `then` with no items
+//   asserts that nothing was emitted and nothing failed (an idempotent no-op).
+//
 // Each test renders as a self-contained card with its own Given / When / Then
 // row labels on the left and items stacked horizontally to the right. Items
 // can carry an optional brace-delimited data section listing typed fields,
