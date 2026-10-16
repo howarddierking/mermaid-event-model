@@ -82,6 +82,7 @@ eventModel
 		requiredThrough: date
 	}
 	readModel bookingWindow["Booking Window"] {
+		weekOf: date
 		requiredThrough: date
 	}
 	slice extend_booking_window["Extend Booking Window"]

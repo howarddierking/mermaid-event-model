@@ -37,24 +37,58 @@ eventModel
 
 ## Description
 
-_Describe the high-level intent of this slice in prose. What user-visible capability does it represent? Why does it matter? When does it run, and what constraint or invariant does it preserve?_
+`Availability Horizon` has one row per room, keyed by `roomNumber`, carrying the `roomType` and `capacity` from `Room Added` and `seededThrough`: the last night the room's availability has been seeded through. A room that has just been added has no `seededThrough` yet. Each `Availability Rolled` for the room sets `seededThrough` to its `throughNight`, if that is later than the current value.
 
 ## Tests
 
 ```mermaid
 sliceTests
-	test["Describe what this test verifies"]
+	test["A new room has not been seeded"]
 		given
-			# Preconditions: events that have already occurred,
-			# read models that must be present.
-		when
-			# The command (or signal) under test. Omit `when`
-			# for state-view tests that only project a read model.
+			domainEvent["Room Added"] {
+				roomNumber: int = 101
+				roomType: string = "Double"
+				capacity: int = 2
+			}
 		then
-			# Expected outcomes: emitted events, populated read
-			# models, signals to external systems. For rejection
-			# scenarios use `error["<message>"]` — the message is
-			# read verbatim by code generation.
-	# Data-section fields may carry example values to demonstrate the
-	# case and seed code-gen fixtures, e.g. { checkIn: date = 2026-08-12 }.
+			readModel["Availability Horizon"] {
+				roomNumber: int = 101
+				roomType: string = "Double"
+				capacity: int = 2
+			}
+
+	test["A roll records how far the room is seeded"]
+		given
+			domainEvent["Room Added"] {
+				roomNumber: int = 101
+			}
+			domainEvent["Availability Rolled"] {
+				roomNumber: int = 101
+				fromNight: date = 2026-10-12
+				throughNight: date = 2027-04-10
+			}
+		then
+			readModel["Availability Horizon"] {
+				roomNumber: int = 101
+				seededThrough: date = 2027-04-10
+			}
+
+	test["A later roll extends it"]
+		given
+			domainEvent["Room Added"] {
+				roomNumber: int = 101
+			}
+			domainEvent["Availability Rolled"] {
+				roomNumber: int = 101
+				throughNight: date = 2027-04-10
+			}
+			domainEvent["Availability Rolled"] {
+				roomNumber: int = 101
+				throughNight: date = 2027-04-17
+			}
+		then
+			readModel["Availability Horizon"] {
+				roomNumber: int = 101
+				seededThrough: date = 2027-04-17
+			}
 ```
