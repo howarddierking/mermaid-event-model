@@ -15,6 +15,10 @@ import * as d3 from "d3";
 //                                                generation as a fixture)
 //               }
 //               readModel["<Label>"]
+//               clock["<Label>"] {    (sliceTests-only: the time the test
+//                   date: date = <d>    runs at, e.g. clock["Today"]. For a
+//               }                       decision that depends on the current
+//                                       date or time, which no event carries)
 //               ...
 //           when                       (optional — omit for state-view tests)
 //               command["<Label>"]
@@ -67,7 +71,7 @@ function parseSliceTests(src) {
   // is prose that can be reworded or translated without breaking anyone.
   // All-hyphen, e.g. error guest-already-registered["..."].
   const itemRe =
-    /^(domainEvent|externalEvent|command|readModel|automation|ui|error|none)(?:\s+([a-z][a-z0-9-]*))?\s*\["([^"]*)"\]\s*(\{)?\s*$/;
+    /^(domainEvent|externalEvent|command|readModel|automation|ui|error|none|clock)(?:\s+([a-z][a-z0-9-]*))?\s*\["([^"]*)"\]\s*(\{)?\s*$/;
   // name: type            (type only, as in eventModel)
   // name: type = value     (sliceTests-only example value; value is the raw
   //                         text after `=`, e.g. 101, "a1b2", 2026-08-10, true)
@@ -307,6 +311,9 @@ const ITEM_STYLES = {
   // An empty result is an outcome, not a failure: same neutral grey as a
   // wireframe, dashed to read as "nothing here" rather than a thing.
   none:          { fill: "#f1f5f9", stroke: "#94a3b8", rx: 4, dash: "4 2" },
+  // The time a test runs at: a precondition, not a fact anyone recorded, so
+  // it takes its own colour rather than borrowing an event's.
+  clock:         { fill: "#ddd6fe", stroke: "#4c1d95", rx: 4 },
 };
 
 const ITEM_H_BASE_RENDER = 56;

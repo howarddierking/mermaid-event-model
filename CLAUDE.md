@@ -90,14 +90,22 @@ Each test is one Given / When / Then card. Items inside reuse the
   branches on and what the exception type derives from
   (`GuestAlreadyRegistered`), which keeps the message free to reword or
   translate without breaking callers.
+- `clock ["<label>"] { date: date = <value> }` — **sliceTests only.** The time a
+  test runs at, inside a `given` block, e.g. `clock["Today"] { date: date =
+  2026-09-10 }`. For a decision that depends on the current date or time, which
+  no event carries and the command doesn't supply (Check-in refusing a guest
+  before their stay begins). It is a precondition, not a recorded fact, so it is
+  not an event and renders in its own violet (`#ddd6fe` fill / `#4c1d95`
+  stroke). Code generation reads it as the clock the decision is given, which
+  keeps the decision a pure function of its inputs.
 
 Data-section fields support one **sliceTests-only** extension over `eventModel`:
 an optional example value, `field: type = value` (e.g. `checkIn: date =
 2026-08-12`). It renders value-forward — `field = value` when an example is
 present, `field: type` otherwise — makes each test case concrete, and feeds
 code generation as a fixture. The value is the raw text after `=`; it's
-optional, so type-only fields still parse. `error[...]` and `none[...]` are the
-only constructs truly exclusive to sliceTests; example values are a superset of
+optional, so type-only fields still parse. `error[...]`, `none[...]` and
+`clock[...]` are the only constructs truly exclusive to sliceTests; example values are a superset of
 the shared data-section syntax.
 
 `then` may contain a mix of emitted events, read-model states, errors, and — for

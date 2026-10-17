@@ -300,6 +300,32 @@ lowercase, and generation derives the exception type from them
 existing specs keep parsing — but without it a generator has to invent one, and
 inventing it from the message means rewording the message silently breaks clients.
 
+### Expressing the current date
+
+Some decisions depend on when they're made: Check-in refuses a guest who arrives before their stay begins. No event carries the current date, and the guest doesn't supply it, so a test states it with a `clock` item in `given`:
+
+```mermaid
+sliceTests
+	test["Refuses a check-in before the stay begins"]
+		given
+			domainEvent["Room Booked"] {
+				bookingId: UUID = "bk-001"
+				checkIn: date = 2026-09-10
+				checkOut: date = 2026-09-12
+			}
+			clock["Today"] {
+				date: date = 2026-09-09
+			}
+		when
+			command["Check-in"] {
+				bookingId: UUID = "bk-001"
+			}
+		then
+			error too-early-to-check-in["Check-in opens on the first day of the stay"]
+```
+
+A clock is a precondition, not a recorded fact, so it isn't an event and it renders in its own violet. Code generation reads it as the clock the decision is given, which keeps the decision a pure function of its inputs.
+
 ### Expressing that nothing happened
 
 A `then` block lists the complete set of outcomes: anything not listed did not happen. So a `then` with no items asserts that **nothing was emitted and nothing failed**. That is the shape of an idempotent no-op: a clock tick for a week already extended, a command whose work is already done, an automation with nothing to act on.
