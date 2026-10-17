@@ -186,16 +186,20 @@ eventModel
 
 	ui:Guest checkin_ui["Check-in Screen"] {
 		bookingId: UUID
+		email: string
 		guestName: string
 		roomNumber: int
 	}
 	command checkin["Check-in"] {
 		bookingId: UUID
+		email: string
 	}
 		reads [booked, checkedIn] by bookingId
+		reads [Registered] by email
 	domainEvent checkedIn["Checked In"] {
 		*bookingId: UUID
 		*email: string
+		guestName: string
 		roomNumber: int
 		checkedInAt: timestamp
 	}

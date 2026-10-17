@@ -13,6 +13,7 @@ eventModel
 	domainEvent checkedIn["Checked In"] {
 		*bookingId: UUID
 		*email: string
+		guestName: string
 		roomNumber: int
 		checkedInAt: timestamp
 	}
