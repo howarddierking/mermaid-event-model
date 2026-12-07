@@ -25,12 +25,17 @@ eventModel
 		isPresent: boolean
 	}
 	domainEvent guestLeft["Guest Left Hotel"] {
-		email: string
+		*email: string
 		departedAt: timestamp
+	}
+	domainEvent guestArrived["Guest Arrived at Hotel"] {
+		*email: string
+		arrivedAt: timestamp
 	}
 	slice track_guest_presence["Track Guest Presence"]
 		checkedIn-->guestRoster
 		guestLeft-->guestRoster
+		guestArrived-->guestRoster
 ```
 
 ## Description

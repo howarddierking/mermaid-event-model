@@ -238,15 +238,23 @@ eventModel
 	}
 	command hotelProximityTranslator["Hotel Proximity Translator"] {
 		email: string
+		latitude: float
+		longitude: float
+		observedAt: timestamp
 	}
-		reads [checkedIn, checkedOut] by email
+		reads [checkedIn, checkedOut, guestLeft, guestArrived] by email
 	domainEvent guestLeft["Guest Left Hotel"] {
-		email: string
+		*email: string
 		departedAt: timestamp
+	}
+	domainEvent guestArrived["Guest Arrived at Hotel"] {
+		*email: string
+		arrivedAt: timestamp
 	}
 	slice hotel_proximity_translator["Hotel Proximity Translator"]
 		positionUpdated-->hotelProximityTranslator
 		hotelProximityTranslator-->guestLeft
+		hotelProximityTranslator-->guestArrived
 
 	automation:System checkOutAutomation["Check-out Automation"]
 	command checkOut["Checked Out"] {
@@ -262,6 +270,7 @@ eventModel
 	slice track_guest_presence["Track Guest Presence"]
 		checkedIn-->guestRoster
 		guestLeft-->guestRoster
+		guestArrived-->guestRoster
 
 	slice check_out_automation["Check-out Automation"]
 		guestRoster-->checkOutAutomation
