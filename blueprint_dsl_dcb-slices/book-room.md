@@ -25,7 +25,7 @@ eventModel
 		checkIn: date
 		checkOut: date
 	}
-		reads [roomAdded, booked, checkedOut] by roomNumber
+		reads [roomAdded["Room Added"], booked, checkedOut["Checked Out"]] by roomNumber
 		reads [Registered] by email
 	domainEvent booked["Room Booked"] {
 		*bookingId: UUID

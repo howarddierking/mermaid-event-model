@@ -105,7 +105,8 @@ eventModel
 
     ui:<Actor>            <id>["Label"]
     command               <id>["Label"] [reads [<event>, ...]]
-        reads [<event>, ...] by <axis>          (further boundary branches)
+        reads [<event>, ...] by <axis>          (further boundary branches;
+                                                 an entry may be <event>["Label"])
     domainEvent[:<Agg>]   <id>["Label"]
     externalEvent         <id>["Label"]
     readModel             <id>["Label"]
@@ -210,6 +211,8 @@ command hotelProximityTranslator["Hotel Proximity Translator"] reads [checkedIn,
 The renderer adds a third section to the command box, below the data fields, listing each consumed event prefixed with `«`. The chevron toggle collapses fields and reads together.
 
 `reads` is a directive to the event-sourcing framework about which events to hydrate — **not** a flow edge. It does not affect column ranking, slice membership, or arrow drawing. Auto-slicing (`/mermaid-event-model:add-slices`) ignores `reads` entirely.
+
+A reads entry may carry a label, `reads [checkedIn["Checked In"], guestLeft] by email`. The tag shows an event's label, which the renderer normally takes from the event's declaration. A slice spec's Model section declares only the slice's own elements, so an event named only in a `reads` clause has no declaration there. `spec-slices` writes its label into the entry instead, which keeps the snippet self-contained. A declared element's own label always wins, so a full model has no reason to write one.
 
 DCB models typically omit `aggregate` declarations. Domain events declared without a `:<Aggregate>` qualifier land in a synthesized `Events` lane below `Time`, so the diagram preserves the actors-on-top, events-on-bottom layout without needing aggregate names. Aggregate-based and DCB-based syntax can mix in the same file: aggregate-qualified events still flow to their named lane.
 

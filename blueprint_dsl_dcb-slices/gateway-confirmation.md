@@ -19,7 +19,7 @@ eventModel
 		paymentId: UUID
 		gatewayRef: string
 	}
-		reads [paymentSubmitted, paymentSucceeded] by paymentId
+		reads [paymentSubmitted["Payment Submitted"], paymentSucceeded] by paymentId
 	domainEvent paymentSucceeded["Payment Succeeded"] {
 		*paymentId: UUID
 		*bookingId: UUID

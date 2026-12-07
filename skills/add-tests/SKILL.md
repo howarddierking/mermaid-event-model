@@ -110,9 +110,10 @@ But the events a command reads *are* precisely its consistency boundary: the
 prior history it examines to accept or reject. That makes each `reads` event a
 legitimate `given` for this slice's tests. The event's declaration (label +
 fields) usually lives in the **parent** model rather than the slice's Model
-snippet — the snippet shows the ids in the `reads [...]` tag but not the full
-event bodies — so resolve any `reads`-only event by looking it up in the parent
-DSL file (`<model>.md`) by id, and use that declaration to ground it. An event
+snippet — the snippet names it in the `reads [...]` clause, with its label as
+`id["Label"]`, but not its fields — so resolve any `reads`-only event by looking
+it up in the parent DSL file (`<model>.md`) by id (the part before `["`), and use
+that declaration to ground it. An event
 that is reachable by a slice edge (e.g. the slice's own output event) is
 groundable directly from the snippet as before; `reads` only *adds* to the
 given-inventory, it never removes anything.

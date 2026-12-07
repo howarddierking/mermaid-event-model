@@ -42,7 +42,11 @@ grammar — this is the cheatsheet:
 - `command <id>["Label"] [reads [<event>, ...]] { fields }` — `reads` is a
   DCB consistency directive, **not** a flow edge; it never participates in
   ranking, slice membership, or arrow drawing. Further branches go on
-  following indented lines: `reads [<event>, ...] by <axis>`.
+  following indented lines: `reads [<event>, ...] by <axis>`. An entry may
+  carry a label, `<event>["Label"]`, which only supplies the tag's text.
+  `spec-slices` writes one for each event a slice snippet names in `reads`
+  without declaring it, so the snippet stays self-contained; the parent
+  model leaves entries bare.
 - `domainEvent[:<Aggregate>] <id>["Label"] { fields }` — unqualified events
   land in a synthesized `Events` lane below `Time`.
 - `externalEvent <id>["Label"] { fields }` — placed in a synthesized

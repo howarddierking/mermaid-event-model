@@ -26,7 +26,7 @@ eventModel
 		currency: string
 		paymentMethod: string
 	}
-		reads [paymentRequested, paymentSubmitted] by paymentId
+		reads [paymentRequested["Payment Requested"], paymentSubmitted] by paymentId
 	domainEvent paymentSubmitted["Payment Submitted"] {
 		*paymentId: UUID
 		bookingId: UUID

@@ -22,9 +22,9 @@ eventModel
 		email: string
 		roomNumber: int
 	}
-		reads [booked, checkedIn] by bookingId
+		reads [booked["Room Booked"], checkedIn] by bookingId
 		reads [Registered] by email
-		reads [checkedOut, ready] by roomNumber
+		reads [checkedOut["Checked Out"], ready["Room Readied"]] by roomNumber
 	domainEvent checkedIn["Checked In"] {
 		*bookingId: UUID
 		*email: string

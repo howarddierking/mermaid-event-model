@@ -36,6 +36,7 @@ If absent:
         - `\tactor <Name>` for each referenced actor (in declaration order)
         - `\taggregate <Name>` for each referenced aggregate (in declaration order)
         - One line per element declaration, copying the original kind/lane/label and (if present) the brace-delimited data section verbatim
+        - A command's `reads [...]` clauses are copied with it, one tab deeper than the command and in the same form as the parent (inline or on following lines). Every entry naming an event the snippet does **not** declare gets that event's label from the parent, written `id["Label"]`, e.g. `reads [checkedIn["Checked In"], guestLeft] by email`. The tag on the command box shows the event's label, and without a declaration in the snippet it would fall back to the bare id. Leave an entry bare when the event is declared in the snippet (its declaration supplies the label) or when its label is the same as its id. The parent model never needs these labels; they exist only to keep the snippet self-contained.
         - The `\tslice <id>["<Label>"]` declaration followed by its edges, each at two tabs
      5. The result is a valid eventModel DSL fragment that, when wrapped in a fenced ` ```mermaid ` block with `eventModel` as the first content line, will render exactly the elements and edges that belong to this slice — and nothing else.
 

@@ -22,6 +22,12 @@ const AUTOMATION_NODE_H = AUTOMATION_LABEL_H + AUTOMATION_IMG_H;
 //   automation:<Actor> <id>[["Label"]]?
 //   <id> --> <id>
 //
+// A command may follow its declaration with indented boundary branches:
+//   reads [<event>[["Label"]]?, ...] [by <axis> | by [<axis>, ...]]
+// A reads entry's optional label is for slice snippets, which name events in
+// a reads clause without declaring them; it supplies the tag's text. A
+// declared element's own label always wins.
+//
 // Layout model: columns come from a topological rank of the causal flow
 // (back-edges broken by DFS so cycles like paymentSucceeded↔paymentsToProcess
 // don't run away; declaration order provides a monotonic floor so flows with
@@ -57,7 +63,7 @@ function parseEventModel(src) {
   // from a third-party service); it sits in a synthesized `External` lane
   // above the actor lanes.
   const elementRe =
-    /^(ui|command|domainEvent|externalEvent|readModel|automation)(?::(\w+))?\s+(\w+)(?:\s*\["([^"]*)"\])?(?:\s+reads\s*\[([^\]]*)\])?\s*(\{)?\s*$/;
+    /^(ui|command|domainEvent|externalEvent|readModel|automation)(?::(\w+))?\s+(\w+)(?:\s*\["([^"]*)"\])?(?:\s+reads\s*\[((?:[^\[\]]|\["[^"]*"\])*)\])?\s*(\{)?\s*$/;
   const edgeRe = /^(\w+)\s*-->\s*(\w+)$/;
   const actorRe = /^actor\s+(\w+)$/;
   const aggRe = /^aggregate\s+(\w+)$/;
@@ -68,7 +74,14 @@ function parseEventModel(src) {
   // `reads [a, b] by axis` — one branch of a boundary. Branches are OR'd; the
   // bracketed `by [x, y]` form AND's axes within a single branch.
   const readsClauseRe =
-    /^reads\s*\[([^\]]*)\]\s*(?:by\s*(?:\[([^\]]*)\]|(\w+)))?\s*$/;
+    /^reads\s*\[((?:[^\[\]]|\["[^"]*"\])*)\]\s*(?:by\s*(?:\[([^\]]*)\]|(\w+)))?\s*$/;
+  // One reads entry: an event id, optionally labelled `id["Label"]`.
+  const readEntryRe = /(\w+)(?:\s*\["([^"]*)"\])?/g;
+  const parseReadEntries = (list, readLabels) =>
+    [...list.matchAll(readEntryRe)].map(([, rid, rlabel]) => {
+      if (rlabel !== undefined) readLabels[rid] = rlabel;
+      return rid;
+    });
   const sliceRe = /^slice\s+(\w+)(?:\s*\["([^"]*)"\])?\s*$/;
 
   const actors = [];
@@ -129,9 +142,10 @@ function parseEventModel(src) {
       // single branch whose axis is derived; each following indented
       // `reads [...] by <axis>` line adds a further branch explicitly.
       const readBranches = [];
+      const readLabels = {};
       if (readsList) {
         readBranches.push({
-          events: readsList.split(",").map((s) => s.trim()).filter(Boolean),
+          events: parseReadEntries(readsList, readLabels),
           axes: [],
         });
       }
@@ -143,7 +157,7 @@ function parseEventModel(src) {
         const rm = nextLine.match(readsClauseRe);
         if (!rm) break;
         readBranches.push({
-          events: rm[1].split(",").map((s) => s.trim()).filter(Boolean),
+          events: parseReadEntries(rm[1], readLabels),
           axes: (rm[2] ?? rm[3] ?? "").split(",").map((s) => s.trim()).filter(Boolean),
         });
         i++;
@@ -151,7 +165,7 @@ function parseEventModel(src) {
       // `reads` remains the flat union of every branch's event ids: it is what
       // the renderer draws as tags, and what add-slices ignores for layout.
       const reads = [...new Set(readBranches.flatMap((b) => b.events))];
-      elements.push({ id, kind, lane: lane || null, label: label || id, fields, reads, readBranches });
+      elements.push({ id, kind, lane: lane || null, label: label || id, fields, reads, readBranches, readLabels });
       continue;
     }
     if ((m = line.match(edgeRe))) {
@@ -705,7 +719,7 @@ function layoutEventModel(model) {
     if (el.kind !== "command" || !el.reads || el.reads.length === 0) continue;
     let uniformTagW = 0;
     for (const r of el.reads) {
-      const txt = labelById.get(r) || r;
+      const txt = labelById.get(r) || el.readLabels?.[r] || r;
       const w =
         TAG_NOTCH_L + TAG_HOLE_GAP_L + TAG_HOLE_R_L + TAG_LEFT_TX_L +
         txt.length * TAG_CHAR_W_L + TAG_RIGHT_TX_L;
@@ -1276,7 +1290,7 @@ export function drawInto(svg, model, L) {
     // This avoids the per-character heuristic over-estimating tag widths
     // for labels that contain spaces or narrow characters (issue #2).
     const measured = d.el.reads.map((r) => {
-      const txt = labelById.get(r) || r;
+      const txt = labelById.get(r) || d.el.readLabels?.[r] || r;
       const probe = tagsG
         .append("text")
         .attr("font-size", 10)

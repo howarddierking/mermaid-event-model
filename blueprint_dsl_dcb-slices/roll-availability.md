@@ -29,7 +29,7 @@ eventModel
 		fromNight: date
 		throughNight: date
 	}
-		reads [roomAdded, availabilityRolled] by roomNumber
+		reads [roomAdded["Room Added"], availabilityRolled] by roomNumber
 	domainEvent availabilityRolled["Availability Rolled"] {
 		*roomNumber: int
 		roomType: string

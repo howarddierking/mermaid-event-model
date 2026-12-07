@@ -21,7 +21,7 @@ eventModel
 		roomNumber: int
 		cleanedBy: string
 	}
-		reads [roomAdded, checkedOut, ready] by roomNumber
+		reads [roomAdded["Room Added"], checkedOut["Checked Out"], ready] by roomNumber
 	domainEvent ready["Room Readied"] {
 		*roomNumber: int
 		cleanedBy: string

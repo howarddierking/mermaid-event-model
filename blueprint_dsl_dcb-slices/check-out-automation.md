@@ -22,7 +22,7 @@ eventModel
 	command checkOut["Checked Out"] {
 		bookingId: UUID
 	}
-		reads [checkedIn, checkedOut] by bookingId
+		reads [checkedIn["Checked In"], checkedOut] by bookingId
 	domainEvent checkedOut["Checked Out"] {
 		*bookingId: UUID
 		*roomNumber: int
