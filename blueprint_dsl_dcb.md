@@ -159,13 +159,16 @@ eventModel
 		bookRoom-->booked
 
 	readModel cleaning_schedule["Cleaning Schedule"] {
-		*roomNumber: int
+		*bookingId: UUID
+		roomNumber: int
 		guestCheckOut: date
 		cleaningStatus: string
 	}
 	ui:Manager maintenance_ui["Maintenance UI"] {
 		roomNumber: int
+		guestCheckOut: date
 		cleaningStatus: string
+		cleanedBy: string
 	}
 	command readyRoom["Ready Room"] {
 		roomNumber: int
@@ -174,16 +177,23 @@ eventModel
 		reads [roomAdded, checkedOut, ready] by roomNumber
 	domainEvent ready["Room Readied"] {
 		*roomNumber: int
+		cleanedBy: string
 		readiedAt: timestamp
 	}
 	slice view_cleaning_schedule["View Cleaning Schedule"]
 		booked-->cleaning_schedule
+		checkedOut-->cleaning_schedule
+		ready-->cleaning_schedule
 		cleaning_schedule-->maintenance_ui
 
 	slice ready_room["Ready Room"]
 		maintenance_ui-->readyRoom
 		readyRoom-->ready
 
+	readModel bookingLookup["Booking Lookup"] {
+		*bookingId: UUID
+		roomNumber: int
+	}
 	ui:Guest checkin_ui["Check-in Screen"] {
 		bookingId: UUID
 		email: string
@@ -193,9 +203,11 @@ eventModel
 	command checkin["Check-in"] {
 		bookingId: UUID
 		email: string
+		roomNumber: int
 	}
 		reads [booked, checkedIn] by bookingId
 		reads [Registered] by email
+		reads [checkedOut, ready] by roomNumber
 	domainEvent checkedIn["Checked In"] {
 		*bookingId: UUID
 		*email: string
@@ -210,6 +222,10 @@ eventModel
 		checkedInAt: timestamp
 		isPresent: boolean
 	}
+	slice view_booking_lookup["View Booking Lookup"]
+		booked-->bookingLookup
+		bookingLookup-->checkin_ui
+
 	slice check_in["Check-in"]
 		checkin_ui-->checkin
 		checkin-->checkedIn
