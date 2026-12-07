@@ -17,7 +17,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write   # push the version bump and tag
+      id-token: write   # npm trusted publishing authenticates this run via OIDC
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -42,9 +43,9 @@ jobs:
         run: npm pack --dry-run
 
       - name: Publish to npm
+        # Authenticated by npm's trusted publisher for this workflow; no token.
+        # Trusted publishing also attaches a provenance attestation.
         run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Push version bump and tag
         run: git push --follow-tags
