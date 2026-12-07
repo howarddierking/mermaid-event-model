@@ -286,8 +286,6 @@ function expandReadModelDuplicates(elements, edges, rank) {
     // Sort by natural column so "first" means leftmost and "last" means rightmost.
     eventSources.sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0));
     const firstSourceId = eventSources[0];
-    const lastSourceId = eventSources[eventSources.length - 1];
-    const lastSourceRank = rank.get(lastSourceId) ?? 0;
 
     // First source keeps its edge to the original; the rest get duplicates.
     const duplicates = [];
@@ -310,24 +308,25 @@ function expandReadModelDuplicates(elements, edges, rank) {
       if (idx >= 0) newEdges[idx] = { from: sourceId, to: dupId };
       duplicates.push({ id: dupId, sourceId });
     }
-    const lastDupId = duplicates[duplicates.length - 1].id;
-
-    // Reroute outgoing edges from the original to the last duplicate when
-    // every outgoing target sits past the last source — the fan-in pattern.
-    // Otherwise keep them on the original (cycle/back-flowing case).
-    const outgoing = newEdges.filter((e) => e.from === el.id);
-    const allDownstream =
-      outgoing.length > 0 &&
-      outgoing.every((e) => {
-        const tRank = rank.get(e.to);
-        return tRank !== undefined && tRank > lastSourceRank;
-      });
-    if (allDownstream) {
-      for (let j = 0; j < newEdges.length; j++) {
-        if (newEdges[j].from === el.id) {
-          newEdges[j] = { from: lastDupId, to: newEdges[j].to };
-        }
-      }
+    // Each outgoing edge leaves from the nearest copy to its left: the copy
+    // whose source event is the latest one still before the target. In the
+    // classic fan-in shape every target sits past the last source, so every
+    // edge leaves from the rightmost duplicate. When a read model sits in a
+    // loop, its sources and targets interleave (`ready → cleaning_schedule →
+    // maintenance_ui → readyRoom → ready`), and an edge leaving from the
+    // original would cross everything between the first source and the target.
+    // A target with no source before it keeps its edge on the original.
+    const copies = [
+      { id: el.id, srcRank: rank.get(firstSourceId) ?? 0 },
+      ...duplicates.map((d) => ({ id: d.id, srcRank: rank.get(d.sourceId) ?? 0 })),
+    ];
+    for (let j = 0; j < newEdges.length; j++) {
+      if (newEdges[j].from !== el.id) continue;
+      const tRank = rank.get(newEdges[j].to);
+      if (tRank === undefined) continue;
+      let from = el.id;
+      for (const c of copies) if (c.srcRank < tRank) from = c.id;
+      newEdges[j] = { from, to: newEdges[j].to };
     }
 
     dupeMap.set(el.id, { originalId: el.id, firstSourceId, duplicates });
