@@ -104,14 +104,24 @@ Each test is one Given / When / Then card. Items inside reuse the
   keeps the decision a pure function of its inputs. When the time of day
   matters, state it as a timestamp instead: `clock["Now"] { time: timestamp =
   2026-09-12T11:00:00Z }` (the automatic check-out's 11:00 deadline).
+- `response ["<label>"] { fields }` — **sliceTests only.** The reply an outside
+  request/reply service gives a decision, inside a `given` block, e.g.
+  `response["Authorize Hold"] { approved: boolean = true, authorizationId:
+  string = "auth-001" }`. For a command that calls a service while it decides
+  (Book Room asking the payment gateway to authorize a hold). Like `clock`, it
+  is an input the decision is given, not a recorded fact, so it is not an event
+  and renders in its own cyan (`#a5f3fc` fill / `#155e75` stroke). Code
+  generation reads it as a stub of the service, which keeps the decision
+  testable without the real one. A test with no `response` for a call means
+  the decision did not make that call.
 
 Data-section fields support one **sliceTests-only** extension over `eventModel`:
 an optional example value, `field: type = value` (e.g. `checkIn: date =
 2026-08-12`). It renders value-forward — `field = value` when an example is
 present, `field: type` otherwise — makes each test case concrete, and feeds
 code generation as a fixture. The value is the raw text after `=`; it's
-optional, so type-only fields still parse. `error[...]`, `none[...]` and
-`clock[...]` are the only constructs truly exclusive to sliceTests; example values are a superset of
+optional, so type-only fields still parse. `error[...]`, `none[...]`,
+`clock[...]` and `response[...]` are the only constructs truly exclusive to sliceTests; example values are a superset of
 the shared data-section syntax.
 
 `then` may contain a mix of emitted events, read-model states, errors, and — for

@@ -230,7 +230,9 @@ The renderer draws a dashed bounding box around the member nodes with the slice'
 
 ## Slice Tests
 
-The companion `sliceTests` diagram type expresses test specifications for a vertical slice in **Given / When / Then** form. The element kinds (`domainEvent`, `externalEvent`, `command`, `readModel`, `automation`, `ui`) and visual styling match the `eventModel` diagram, so the visual vocabulary is the same on both sides. Two additional kinds are sliceTests-only: `error["<message>"]` and `none["<message>"]` — see [Expressing errors](#expressing-errors) and [Expressing an empty result](#expressing-an-empty-result) below.
+The companion `sliceTests` diagram type expresses test specifications for a vertical slice in **Given / When / Then** form. The element kinds (`domainEvent`, `externalEvent`, `command`, `readModel`, `automation`, `ui`) and visual styling match the `eventModel` diagram, so the visual vocabulary is the same on both sides. Four additional kinds are sliceTests-only: `error["<message>"]`, `none["<message>"]`, `clock["<label>"]` and `response["<label>"]` — see [Expressing errors](#expressing-errors), [Expressing an empty result](#expressing-an-empty-result), [Expressing the current date](#expressing-the-current-date) and [Stating an outside service's reply](#stating-an-outside-services-reply) below.
+
+Inside `given`, `when` or `then`, a line the parser doesn't recognise is not dropped. A misspelled kind such as `domianEvent["Room Added"]`, a kind the renderer doesn't know yet, or a missing bracket renders as a dashed red **Unrecognized** box showing the raw line, where the item would have been. Lines starting with `#` are comments and are skipped.
 
 ```
 sliceTests
@@ -330,6 +332,33 @@ sliceTests
 When the time of day matters, state it as a timestamp instead, `clock["Now"] { time: timestamp = 2026-09-12T11:00:00Z }`: the automatic check-out acts only from 11:00 on the guest's checkout date.
 
 A clock is a precondition, not a recorded fact, so it isn't an event and it renders in its own violet. Code generation reads it as the clock the decision is given, which keeps the decision a pure function of its inputs.
+
+### Stating an outside service's reply
+
+Some commands call an outside request/reply service while they decide: Book Room asks the payment gateway to authorize a hold on the guest's card, and refuses the booking if the gateway declines. The gateway's answer isn't an event and nobody records it, so a test states it with a `response` item in `given`:
+
+```
+sliceTests
+	test["Refuses a booking when the card is declined"]
+		given
+			domainEvent["Room Added"] {
+				roomNumber: int = 101
+				nightlyRate: decimal = 180.00
+			}
+			response["Authorize Hold"] {
+				approved: boolean = false
+			}
+		when
+			command["Book Room"] {
+				roomNumber: int = 101
+				checkIn: date = 2026-09-10
+				checkOut: date = 2026-09-12
+			}
+		then
+			error card-declined["The card was declined"]
+```
+
+Like a clock, a response is an input the decision is given, so it renders in its own cyan rather than as an event. Code generation reads it as a stub of the service, which keeps the decision testable without the real one. A test with no `response` for a call means the decision did not make that call.
 
 ### Expressing that nothing happened
 

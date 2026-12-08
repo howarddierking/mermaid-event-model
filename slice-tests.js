@@ -21,6 +21,12 @@ import * as d3 from "d3";
 //                                       date or time, which no event carries.
 //                                       Use `time: timestamp = <t>` instead
 //                                       when the time of day matters)
+//               response["<Label>"] { (sliceTests-only: the reply an outside
+//                   approved: boolean = true   request/reply service gives
+//               }                       the decision, e.g. a payment
+//                                       gateway's answer to an authorization.
+//                                       Code generation reads it as a stub of
+//                                       that service)
 //               ...
 //           when                       (optional — omit for state-view tests)
 //               command["<Label>"]
@@ -33,6 +39,11 @@ import * as d3 from "d3";
 //                                       a rejection: nothing went wrong, there
 //                                       is simply nothing to show)
 //               ...
+//
+//   Any other line inside given/when/then (a misspelled kind, a missing
+//   bracket) renders as a dashed red "Unrecognized" item showing the raw line,
+//   so a mistake is visible where it stands. Lines starting with `#` are
+//   comments and are skipped.
 //
 //   `then` lists the complete set of outcomes, so a `then` with no items
 //   asserts that nothing was emitted and nothing failed (an idempotent no-op).
@@ -73,7 +84,7 @@ function parseSliceTests(src) {
   // is prose that can be reworded or translated without breaking anyone.
   // All-hyphen, e.g. error guest-already-registered["..."].
   const itemRe =
-    /^(domainEvent|externalEvent|command|readModel|automation|ui|error|none|clock)(?:\s+([a-z][a-z0-9-]*))?\s*\["([^"]*)"\]\s*(\{)?\s*$/;
+    /^(domainEvent|externalEvent|command|readModel|automation|ui|error|none|clock|response)(?:\s+([a-z][a-z0-9-]*))?\s*\["([^"]*)"\]\s*(\{)?\s*$/;
   // name: type            (type only, as in eventModel)
   // name: type = value     (sliceTests-only example value; value is the raw
   //                         text after `=`, e.g. 101, "a1b2", 2026-08-10, true)
@@ -122,7 +133,28 @@ function parseSliceTests(src) {
           test[section].push({ kind, code: code ?? null, label, fields });
           continue;
         }
-        // Unknown line inside a test — skip without breaking out.
+        // Anything else inside a section is a mistake: a misspelled kind
+        // (`domianEvent[...]`), a kind this parser doesn't know, or a missing
+        // bracket. Show it where it stands as an `unknown` item carrying the
+        // raw line, rather than dropping it, so a typo can't silently remove an
+        // item from a test. Comment lines (`# ...`) are still skipped, and a
+        // brace block after the line is consumed so its fields aren't misread.
+        if (section && !l.startsWith("#")) {
+          const fields = [];
+          i++;
+          if (l.endsWith("{")) {
+            while (i < lines.length) {
+              const fl = lines[i].trim();
+              i++;
+              if (fl === "}") break;
+              const fm = fl.match(fieldRe);
+              if (fm) fields.push({ name: fm[1], type: fm[2], value: fm[3] });
+            }
+          }
+          const rawLine = l.replace(/\s*\{$/, "");
+          test[section].push({ kind: "unknown", code: null, label: `Unrecognized: ${rawLine}`, raw: rawLine, fields });
+          continue;
+        }
         i++;
       }
       tests.push(test);
@@ -316,6 +348,12 @@ const ITEM_STYLES = {
   // The time a test runs at: a precondition, not a fact anyone recorded, so
   // it takes its own colour rather than borrowing an event's.
   clock:         { fill: "#ddd6fe", stroke: "#4c1d95", rx: 4 },
+  // An outside service's reply: like the clock, an input the decision is
+  // given rather than a fact in the event store, so it gets its own colour.
+  response:      { fill: "#a5f3fc", stroke: "#155e75", rx: 4 },
+  // A line the parser didn't recognise, drawn where it stands so a typo is
+  // visible instead of silently dropped. Not something an author writes.
+  unknown:       { fill: "#ffffff", stroke: "#dc2626", rx: 4, dash: "4 2" },
 };
 
 const ITEM_H_BASE_RENDER = 56;
