@@ -121,7 +121,8 @@ given-inventory, it never removes anything.
 **State an outside service's reply with `response[...]`, grounded in `## Services`.**
 When the slice's command or automation calls an outside request/reply service, the
 spec's `## Services` section declares each call: its `name`, `caller`, `when`, and
-`request` / `reply` fields. A test whose behaviour reaches a call adds a
+`request` / `reply` fields. The format is defined in
+[`../spec-slices/services.md`](../spec-slices/services.md). A test whose behaviour reaches a call adds a
 `response["<name>"]` given carrying the reply, using only fields from that call's
 `reply`, typed as declared. A test that stops before a call (a refusal checked
 earlier) has no `response` for it; that omission is the assertion that the call was

@@ -150,17 +150,17 @@ completeness is item-level only: inside an item, an omitted field still means
   (mechanically derived — refreshed by `spec-slices` on re-run), `## Description`
   (user prose), `## Tests` (user-authored `sliceTests` DSL). Description
   and Tests are user-owned and must round-trip unchanged.
-- A slice whose command or automation calls an outside request/reply service
-  (a payment gateway, an email gateway) adds an optional `## Services` section
-  between Description and Tests. The event model never shows these calls; this
-  section is where a code generator learns of them. It holds one ```yaml block:
-  `calls:`, each with `name`, `service`, `caller` (the element id that makes the
-  call), `when` (prose: the condition and what each reply leads to), and
-  `request` / `reply` maps of `field: type` using the DSL's field types. Every
-  `response["<name>"]` in that spec's Tests must name a call declared here, with
-  fields from its `reply`. A generator emits one interface per service and one
-  method per call, injected into the caller; the tests' responses become stubs.
-  Services is user-owned and round-trips unchanged, like Description.
+- A slice whose command, automation or screen calls an outside request/reply
+  service (a payment gateway, an email gateway) adds an optional `## Services`
+  section between Description and Tests. The event model never draws these
+  calls; this section is where a code generator learns of them. Who starts it
+  decides: an outside system telling us something on its own is an
+  `externalEvent`; one answering a call we make is a service call. The
+  canonical definition (format, rules, how a generator reads it) is
+  `skills/spec-slices/services.md`, inside the skills so it ships with the
+  plugin. `event-model` reports calls, `add-tests` grounds `response[...]`
+  against them, and `validate-completeness` counts their replies as sources and
+  checks the section. User-owned; round-trips unchanged, like Description.
 
 ## Working in this repo
 

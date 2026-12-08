@@ -79,6 +79,7 @@ Read whichever of these matches the pattern the user is describing — they are 
 - The canonical flow is `ui → command → domainEvent → readModel → (ui | automation)`. Stay on the canonical pattern unless the user explicitly asks for a non-standard wiring.
 - **Automations** close loops — they consume a read model and issue a command back. Use them for system-driven actions (email verifiers, retry timers, scheduled jobs) rather than UIs that don't represent an actual screen.
 - **External events** sit above the actor lanes; only declare them for facts that genuinely originate outside the system (third-party webhooks, partner APIs). Don't use them as a substitute for ordinary commands or events you control.
+- **Outside services you call are not drawn.** When a command, automation or screen *calls* an outside request/reply service and uses its answer (a payment gateway authorizing a card, an email gateway sending a message, a tax service quoting a rate), do NOT model the service, its request or its reply as elements: no `externalEvent` for the reply, no extra command or automation standing in for the gateway. The question is who starts it. If the outside system tells us something on its own, that's an `externalEvent`. If it answers a call we make, it's a **service call**, declared in the slice spec's `## Services` section, defined in [`../spec-slices/services.md`](../spec-slices/services.md). Model only what the call changes: the fields its reply puts on our events (`authorizationId`), and any refusal it causes.
 - **Read models updated by ≥2 events** are rendered with duplicate stubs automatically; do NOT pre-author duplicates in the DSL.
 - **Information completeness:** every field shown on a UI or read model must be traceable backward through events and commands to where it was first introduced. If you can't see a source, you're missing an element. Mention this gap to the user when you see it.
 - **Cycles are okay.** Feedback loops like `paymentSucceeded → paymentsToProcess → paymentProcessor → ...` are first-class — the renderer handles back-edges.
@@ -91,11 +92,12 @@ Read whichever of these matches the pattern the user is describing — they are 
 4. **Add the flow edges** as bare `<id> --> <id>` lines next to the related declarations — the same way the existing files do it (slices are added later, by `add-slices`).
 5. **Don't write `slice` blocks.** Slicing is a separate concern. After your edits, remind the user they can run `/mermaid-event-model:add-slices` to generate slices automatically.
 6. **Verify** by re-reading the relevant chunk of the file and checking that every edge endpoint matches a declared element id (typos here will silently drop edges from the rendered diagram).
-7. **Offer follow-ups:** propose `/mermaid-event-model:validate-completeness` to check for missing data sources, or offer to render the demo page if the user wants to see the result.
+7. **Report every service call** the description implies, even though none is drawn. For each one give the `name`, `service`, `caller` (element id), `when` it's made and what each reply leads to, and its `request` and `reply` fields, in the format of [`../spec-slices/services.md`](../spec-slices/services.md). If the slice spec files already exist, offer to write these into the relevant spec's `## Services` section. If not, tell the user they belong there once `/mermaid-event-model:spec-slices` has stamped the specs. A call left only in conversation is lost to code generation.
+8. **Offer follow-ups:** propose `/mermaid-event-model:validate-completeness` to check for missing data sources, or offer to render the demo page if the user wants to see the result.
 
 ## What this skill does NOT do
 
 - Generate `slice` declarations (use `/mermaid-event-model:add-slices`).
 - Validate field traceability (use `/mermaid-event-model:validate-completeness`).
 - Seed a project from scratch or reset a file to the canonical reference (use `/mermaid-event-model:create-event-model`).
-- Modify files outside the target DSL file (no renderer or skill changes).
+- Modify files outside the target DSL file (no renderer or skill changes), except a slice spec's `## Services` section when the user accepts the offer in step 7.

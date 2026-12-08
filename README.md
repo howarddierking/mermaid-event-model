@@ -408,7 +408,7 @@ calls:
       authorizationId: string
 ```
 
-Every `response["<name>"]` in that spec's tests must name a call declared here, using fields from its `reply`; the responses become the generated tests' stubs. Like Description, this section is user-owned and `spec-slices` never overwrites it.
+Every `response["<name>"]` in that spec's tests must name a call declared here, using fields from its `reply`; the responses become the generated tests' stubs. Like Description, this section is user-owned and `spec-slices` never overwrites it. The full definition, including the rules and how a code generator reads it, is [`skills/spec-slices/services.md`](skills/spec-slices/services.md). It lives with the skills so it ships with the plugin.
 
 You can author these tests by hand, or drive them with the [`add-tests` skill](#claude-code-plugin): describe the behavior in natural language ("books a room for a registered guest", "rejects a duplicate room number") and the skill infers the flow type, grounds every element and field against the slice's Model snippet, includes only the field subset your description exercises, and appends the result to `## Tests` without touching existing tests. If your description references an attribute the slice's model doesn't carry, it's raised back to you as a completeness gap rather than invented.
 
