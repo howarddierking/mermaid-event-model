@@ -31,7 +31,7 @@ When extending an existing file, edit lines INSIDE the fenced block — preserve
 
 ## DSL grammar (cheat sheet)
 
-The full specification lives in [`README.md`](../../README.md). Read it if any of the rules below feel underspecified for the user's request. The high-points:
+The full specification is the project README, at <https://github.com/howarddierking/mermaid-event-model#readme> (or `README.md` at the root of the repository, if you are working inside it). Read it if any of the rules below feel underspecified for the user's request. The high-points:
 
 ```
 eventModel
@@ -40,6 +40,7 @@ eventModel
 
     ui:<Actor>            <id>["Label"]
     command               <id>["Label"] [reads [<event>, ...]]
+        reads [<event>, ...] by <axis>                # further consistency branches (DCB), one per line
     domainEvent[:<Agg>]   <id>["Label"]               # `:<Agg>` qualifier optional
     externalEvent         <id>["Label"]               # facts originating outside the system
     readModel             <id>["Label"]
@@ -64,13 +65,31 @@ command bookRoom["Book Room"] {
 
 Supported field types: `string`, `int`, `float`, `decimal`, `boolean`, `date`, `timestamp`, `UUID`.
 
+A field may carry a leading `*`, which marks it as a **tag axis**: a handle a command's consistency boundary can be scoped to. On a `readModel`, `*` marks the row key, and several `*` fields together form a composite key. In a DCB model, each `reads [...] by <axis>` clause is one branch of a command's boundary, and every event it names must declare that axis with `*`. An event read on an axis it doesn't declare matches nothing.
+
+```
+command checkin["Check-in"] {
+    bookingId: UUID
+    email: string
+}
+    reads [booked, checkedIn] by bookingId
+    reads [Registered] by email
+domainEvent checkedIn["Checked In"] {
+    *bookingId: UUID
+    *email: string
+    checkedInAt: timestamp
+}
+```
+
 ## Reference DSL files
 
 Read whichever of these matches the pattern the user is describing — they are the canonical examples for each style:
 
-- [`blueprint_dsl`](../../blueprint_dsl) — aggregate-based hotel booking. Use this as the default reference for ordinary CQRS/event-sourcing models.
-- [`blueprint_dsl_dcb`](../../blueprint_dsl_dcb) — Dynamic Consistency Boundary variant: no aggregates, commands declare `reads [...]` clauses listing the event types they replay for consistency. Use when the user asks for DCB or "no aggregates".
-- [`blueprint_dsl_fanin`](../../blueprint_dsl_fanin) — many events updating one read model (a customer activity timeline). Use when modeling a feed, audit log, or aggregated view.
+- [`create-event-model/template.md`](../create-event-model/template.md) — aggregate-based hotel booking, shipped with these skills. Use this as the default reference for ordinary CQRS/event-sourcing models. It is the model `create-event-model` seeds new projects with.
+- [`blueprint_dsl_dcb.md`](https://github.com/howarddierking/mermaid-event-model/blob/main/blueprint_dsl_dcb.md) — Dynamic Consistency Boundary variant: no aggregates, commands declare `reads [...]` clauses listing the event types they replay for consistency. Use when the user asks for DCB or "no aggregates".
+- [`blueprint_dsl_fanin.md`](https://github.com/howarddierking/mermaid-event-model/blob/main/blueprint_dsl_fanin.md) — many events updating one read model (a customer activity timeline). Use when modeling a feed, audit log, or aggregated view.
+
+The first ships inside the skills. The other two live in the project repository and are linked by their public URLs, so they can be read from anywhere; if you are working inside the repository, read the local files instead.
 
 ## Conventions
 
