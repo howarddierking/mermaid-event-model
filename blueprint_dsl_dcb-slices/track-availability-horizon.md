@@ -15,6 +15,7 @@ eventModel
 		floor: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 	}
 	readModel horizon["Availability Horizon"] {
 		*roomNumber: int

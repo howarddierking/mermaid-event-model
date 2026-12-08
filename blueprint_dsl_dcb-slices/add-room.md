@@ -16,12 +16,14 @@ eventModel
 		floor: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 	}
 	command addRoom["Add Room"] {
 		roomNumber: int
 		floor: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 	}
 		reads [roomAdded] by roomNumber
 	domainEvent roomAdded["Room Added"] {
@@ -29,6 +31,7 @@ eventModel
 		floor: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 	}
 	slice add_room["Add Room"]
 		room_ui-->addRoom
@@ -37,9 +40,9 @@ eventModel
 
 ## Description
 
-The Manager registers a new physical room in the hotel's inventory through the Room Management UI by supplying `roomNumber`, `floor`, `roomType`, and `capacity`. The `Add Room` command reads prior `Room Added` events (DCB consistency boundary) to enforce that `roomNumber` is unique across the hotel — a second attempt to add the same room number is rejected. On success the system emits a `Room Added` event carrying the four submitted fields, with `roomNumber` itself serving as the room's identity — there is no surrogate id — making the room visible to downstream slices that project room availability, cleaning schedules, and other read models.
+The Manager registers a new physical room in the hotel's inventory through the Room Management UI by supplying `roomNumber`, `floor`, `roomType`, `capacity` and `nightlyRate`, the price of one night in the room. The `Add Room` command reads prior `Room Added` events (DCB consistency boundary) to enforce that `roomNumber` is unique across the hotel — a second attempt to add the same room number is rejected. On success the system emits a `Room Added` event carrying the five submitted fields, with `roomNumber` itself serving as the room's identity — there is no surrogate id — making the room visible to downstream slices that project room availability, cleaning schedules, and other read models. `Book Room` prices a stay from the room's `nightlyRate`.
 
-This slice runs whenever the Manager onboards inventory — opening a new wing, adding a previously-decommissioned room back to service, or correcting an omission. The preserved invariant is **at most one room per `roomNumber`**; everything else (floor, type, capacity) is captured verbatim from the submitted form, with one exception. `roomType` may not be `Any`, compared without regard to case. The Booking Screen sends `Any` to mean rooms of any type, so a room whose type reads the same would be indistinguishable from that choice.
+This slice runs whenever the Manager onboards inventory — opening a new wing, adding a previously-decommissioned room back to service, or correcting an omission. The preserved invariant is **at most one room per `roomNumber`**; everything else (floor, type, capacity, rate) is captured verbatim from the submitted form, with one exception. `roomType` may not be `Any`, compared without regard to case. The Booking Screen sends `Any` to mean rooms of any type, so a room whose type reads the same would be indistinguishable from that choice.
 
 ## Tests
 

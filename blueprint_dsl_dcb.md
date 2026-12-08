@@ -35,12 +35,14 @@ eventModel
 		floor: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 	}
 	command addRoom["Add Room"] {
 		roomNumber: int
 		floor: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 	}
 		reads [roomAdded] by roomNumber
 	domainEvent roomAdded["Room Added"] {
@@ -48,12 +50,14 @@ eventModel
 		floor: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 	}
 	readModel roomInventory["Room Inventory"] {
 		*roomNumber: int
 		floor: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 	}
 	readModel avail["Room Availability"] {
 		*roomNumber: int
@@ -144,6 +148,7 @@ eventModel
 		roomNumber: int
 		checkIn: date
 		checkOut: date
+		cardToken: string
 	}
 		reads [roomAdded, booked, checkedOut] by roomNumber
 		reads [Registered] by email
@@ -153,6 +158,11 @@ eventModel
 		email: string
 		checkIn: date
 		checkOut: date
+		cardToken: string
+		nightlyRate: decimal
+		totalCost: decimal
+		holdAmount: decimal
+		authorizationId: string
 		bookedAt: timestamp
 	}
 	slice book_room["Book Room"]
@@ -298,83 +308,69 @@ eventModel
 		checkout_ui-->checkOut
 		checkOut-->checkedOut
 
-	ui:Guest payment_ui["Payment UI"] {
-		bookingId: UUID
-		amount: decimal
-		currency: string
-		paymentMethod: string
-	}
-	command pay["Pay"] {
-		bookingId: UUID
-		amount: decimal
-		currency: string
-		paymentMethod: string
-	}
-		reads [booked, paymentRequested, paymentSucceeded] by bookingId
-	domainEvent paymentRequested["Payment Requested"] {
-		*paymentId: UUID
+	readModel folio["Folio"] {
 		*bookingId: UUID
-		amount: decimal
-		currency: string
-		paymentMethod: string
-		requestedAt: timestamp
-	}
-	readModel paymentsToProcess["Payments to Process"] {
-		*paymentId: UUID
-		bookingId: UUID
-		amount: decimal
-		currency: string
-		paymentMethod: string
+		email: string
+		guestName: string
+		roomNumber: int
+		checkIn: date
+		checkOut: date
+		nightlyRate: decimal
+		nightsCharged: int
+		totalCharges: decimal
+		holdAmount: decimal
+		capturedAmount: decimal
+		chargedAmount: decimal
 		status: string
 	}
-	slice request_payment["Request Payment"]
-		payment_ui-->pay
-		pay-->paymentRequested
+	slice track_folio["Track Folio"]
+		booked-->folio
+		checkedIn-->folio
+		checkedOut-->folio
+		folioSettled-->folio
+		settlementFailed-->folio
+		folioSent-->folio
 
-	automation:System paymentProcessor["Payment Processor"]
-	command submitPayment["Submit Payment"] {
-		paymentId: UUID
-		amount: decimal
-		currency: string
-		paymentMethod: string
-	}
-		reads [paymentRequested, paymentSubmitted] by paymentId
-	domainEvent paymentSubmitted["Payment Submitted"] {
-		*paymentId: UUID
+	automation:System folioSettler["Folio Settler"]
+	command settleFolio["Settle Folio"] {
 		bookingId: UUID
-		amount: decimal
-		submittedAt: timestamp
 	}
-	slice track_outstanding_payments["Track Outstanding Payments"]
-		paymentRequested-->paymentsToProcess
-		paymentSubmitted-->paymentsToProcess
-		paymentSucceeded-->paymentsToProcess
-
-	slice payment_processor["Payment Processor"]
-		paymentsToProcess-->paymentProcessor
-		paymentProcessor-->submitPayment
-		submitPayment-->paymentSubmitted
-
-	externalEvent gatewayConfirmed["Gateway Confirmed"] {
-		paymentId: UUID
-		transactionRef: string
-		confirmedAt: timestamp
-	}
-	command processPayment["Process Payment"] {
-		paymentId: UUID
-		gatewayRef: string
-	}
-		reads [paymentSubmitted, paymentSucceeded] by paymentId
-	domainEvent paymentSucceeded["Payment Succeeded"] {
-		*paymentId: UUID
+		reads [booked, checkedOut, folioSettled, settlementFailed] by bookingId
+	domainEvent folioSettled["Folio Settled"] {
 		*bookingId: UUID
-		amount: decimal
-		transactionRef: string
-		succeededAt: timestamp
+		nightsCharged: int
+		totalCharges: decimal
+		capturedAmount: decimal
+		chargedAmount: decimal
+		releasedAmount: decimal
+		settledAt: timestamp
 	}
-	slice gateway_confirmation["Gateway Confirmation"]
-		gatewayConfirmed-->processPayment
-		processPayment-->paymentSucceeded
+	domainEvent settlementFailed["Folio Settlement Failed"] {
+		*bookingId: UUID
+		capturedAmount: decimal
+		reason: string
+		failedAt: timestamp
+	}
+	slice settle_folio["Settle Folio"]
+		folio-->folioSettler
+		folioSettler-->settleFolio
+		settleFolio-->folioSettled
+		settleFolio-->settlementFailed
+
+	automation:System folioMailer["Folio Mailer"]
+	command sendFolio["Send Folio"] {
+		bookingId: UUID
+	}
+		reads [booked, checkedIn, folioSettled, folioSent] by bookingId
+	domainEvent folioSent["Folio Sent"] {
+		*bookingId: UUID
+		email: string
+		sentAt: timestamp
+	}
+	slice send_folio["Send Folio"]
+		folio-->folioMailer
+		folioMailer-->sendFolio
+		sendFolio-->folioSent
 
 	readModel salesReport["Sales Report"] {
 		totalRevenue: decimal
@@ -389,6 +385,6 @@ eventModel
 		revenueByRoomType: string
 	}
 	slice view_sales_report["View Sales Report"]
-		paymentSucceeded-->salesReport
+		folioSettled-->salesReport
 		salesReport-->sales_ui
 ```

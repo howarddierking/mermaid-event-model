@@ -17,6 +17,11 @@ eventModel
 		email: string
 		checkIn: date
 		checkOut: date
+		cardToken: string
+		nightlyRate: decimal
+		totalCost: decimal
+		holdAmount: decimal
+		authorizationId: string
 		bookedAt: timestamp
 	}
 	readModel cleaning_schedule["Cleaning Schedule"] {

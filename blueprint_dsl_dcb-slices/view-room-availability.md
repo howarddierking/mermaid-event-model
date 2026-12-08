@@ -40,6 +40,11 @@ eventModel
 		email: string
 		checkIn: date
 		checkOut: date
+		cardToken: string
+		nightlyRate: decimal
+		totalCost: decimal
+		holdAmount: decimal
+		authorizationId: string
 		bookedAt: timestamp
 	}
 	domainEvent checkedOut["Checked Out"] {

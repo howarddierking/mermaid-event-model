@@ -11,12 +11,14 @@
 ```mermaid
 eventModel
 	actor Manager
-	domainEvent paymentSucceeded["Payment Succeeded"] {
-		*paymentId: UUID
+	domainEvent folioSettled["Folio Settled"] {
 		*bookingId: UUID
-		amount: decimal
-		transactionRef: string
-		succeededAt: timestamp
+		nightsCharged: int
+		totalCharges: decimal
+		capturedAmount: decimal
+		chargedAmount: decimal
+		releasedAmount: decimal
+		settledAt: timestamp
 	}
 	readModel salesReport["Sales Report"] {
 		totalRevenue: decimal
@@ -31,7 +33,7 @@ eventModel
 		revenueByRoomType: string
 	}
 	slice view_sales_report["View Sales Report"]
-		paymentSucceeded-->salesReport
+		folioSettled-->salesReport
 		salesReport-->sales_ui
 ```
 

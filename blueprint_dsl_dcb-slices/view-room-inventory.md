@@ -16,18 +16,21 @@ eventModel
 		floor: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 	}
 	domainEvent roomAdded["Room Added"] {
 		*roomNumber: int
 		floor: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 	}
 	readModel roomInventory["Room Inventory"] {
 		*roomNumber: int
 		floor: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 	}
 	slice view_room_inventory["View Room Inventory"]
 		roomAdded-->roomInventory
@@ -38,7 +41,7 @@ eventModel
 
 A Manager sees every room in the hotel's inventory on the Room Management screen, beneath the form for adding one, so they can check what exists before adding a room and avoid a duplicate.
 
-`Room Inventory` has one row per room, keyed by `roomNumber`, carrying the `floor`, `roomType` and `capacity` that `Room Added` recorded. Rows are listed in `roomNumber` order. A room appears once its `Room Added` has been recorded. Bookings and availability do not affect this list: it is the inventory, not what is free.
+`Room Inventory` has one row per room, keyed by `roomNumber`, carrying the `floor`, `roomType`, `capacity` and `nightlyRate` that `Room Added` recorded. Rows are listed in `roomNumber` order. A room appears once its `Room Added` has been recorded. Bookings and availability do not affect this list: it is the inventory, not what is free.
 
 ## Tests
 
