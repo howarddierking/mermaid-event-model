@@ -335,7 +335,7 @@ A clock is a precondition, not a recorded fact, so it isn't an event and it rend
 
 ### Stating an outside service's reply
 
-Some commands call an outside request/reply service while they decide: Book Room asks the payment gateway to authorize a hold on the guest's card, and refuses the booking if the gateway declines. The gateway's answer isn't an event and nobody records it, so a test states it with a `response` item in `given`:
+Some commands call an outside request/reply service while they decide: Book Room asks the payment gateway to authorize a hold on the guest's card, and refuses the booking if the gateway declines. An automation can do the same before it issues its command: the Folio Mailer sends the guest's folio through the email gateway, and records it only if the gateway accepts the message. The service's answer isn't an event and nobody records it, so a test states it with a `response` item in `given`:
 
 ```
 sliceTests

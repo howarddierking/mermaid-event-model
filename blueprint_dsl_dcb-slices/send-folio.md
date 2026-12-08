@@ -27,45 +27,87 @@ eventModel
 		status: string
 	}
 	automation:System folioMailer["Folio Mailer"]
-	command sendFolio["Send Folio"] {
+	command recordFolioSent["Record Folio Sent"] {
 		bookingId: UUID
+		email: string
+		messageId: string
 	}
-		reads [booked["Room Booked"], checkedIn["Checked In"], folioSettled["Folio Settled"], folioSent] by bookingId
+		reads [folioSettled["Folio Settled"], folioSent] by bookingId
 	domainEvent folioSent["Folio Sent"] {
 		*bookingId: UUID
 		email: string
+		messageId: string
 		sentAt: timestamp
 	}
 	slice send_folio["Send Folio"]
 		folio-->folioMailer
-		folioMailer-->sendFolio
-		sendFolio-->folioSent
+		folioMailer-->recordFolioSent
+		recordFolioSent-->folioSent
 ```
 
 ## Description
 
-Once a folio is settled, the guest is emailed their folio: what they were charged and how it was paid. The Folio Mailer watches the `Folio` and, for each folio at *Settled*, issues `Send Folio` with its `bookingId`. A folio whose settlement failed is not sent; staff resolve it first.
+Once a folio is settled, the guest is emailed their folio: what they were charged and how it was paid. The Folio Mailer watches the `Folio`. For each folio at *Settled*, it builds the email from the folio row, which holds everything the email shows: the guest's `email` and `guestName`, the room and stay, the nights charged, and the amounts captured and charged. It sends the email to the email gateway, a request/reply service. A folio whose settlement failed is not sent; staff resolve it first.
 
-`Send Folio` reads the booking's `Room Booked` (the guest's `email`, the stay and the rate), `Checked In` (`guestName`), `Folio Settled` (the charges) and `Folio Sent` by `bookingId`. The axis is named explicitly, so nothing is derived. It builds the folio from those events and sends it through the hotel's email service, a request/reply service; tests state its reply with a `response["Send Email"]` given.
+When the gateway accepts the message, the mailer issues `Record Folio Sent` with the folio's `bookingId` and `email` and the gateway's `messageId`. When the gateway doesn't accept it, the mailer issues nothing. The folio stays at *Settled* and is sent on a later pass; a repeated email attempt costs the guest nothing. Automation tests state the gateway's reply with a `response["Send Email"]` given. A test with no response is one where no email is sent.
 
-When the email service accepts the message it emits `Folio Sent` with the `email` it went to and `sentAt` (assigned by the system). A folio already sent is left alone: nothing is emitted and nothing fails, so the guest never gets it twice. It refuses a folio that hasn't been settled (`folio-not-settled`), and refuses when the email service doesn't accept the message (`email-not-sent`), leaving the folio at *Settled* so the automation tries again. Unlike a payment, a repeated email attempt costs the guest nothing.
+Sending comes before recording, so a mailer that stops between the two will send the email again on its next pass. To keep the guest from receiving duplicates, the mailer passes the `bookingId` to the gateway as the message's idempotency key.
+
+`Record Folio Sent` reads the booking's `Folio Settled` and `Folio Sent` by `bookingId`. The axis is named explicitly, so nothing is derived. It emits `Folio Sent` with the `email`, the `messageId` and `sentAt` (assigned by the system). A folio already recorded as sent is left alone: nothing is emitted and nothing fails. It refuses a folio that hasn't been settled (`folio-not-settled`).
 
 ## Tests
 
 ```mermaid
 sliceTests
-	test["Sends a settled folio"]
+	test["Emails a settled folio and records it"]
 		given
 			readModel["Folio"] {
 				bookingId: UUID = "bk-001"
+				email: string = "ada@example.com"
+				guestName: string = "Ada Lovelace"
+				roomNumber: int = 101
+				checkIn: date = 2026-09-10
+				checkOut: date = 2026-09-12
+				nightsCharged: int = 2
+				totalCharges: decimal = 360.00
+				capturedAmount: decimal = 270.00
+				chargedAmount: decimal = 90.00
 				status: string = "Settled"
+			}
+			response["Send Email"] {
+				accepted: boolean = true
+				messageId: string = "msg-001"
 			}
 		when
 			automation["Folio Mailer"]
 		then
-			command["Send Folio"] {
+			command["Record Folio Sent"] {
 				bookingId: UUID = "bk-001"
+				email: string = "ada@example.com"
+				messageId: string = "msg-001"
 			}
+
+	test["Records nothing when the email gateway doesn't accept the message"]
+		given
+			readModel["Folio"] {
+				bookingId: UUID = "bk-001"
+				email: string = "ada@example.com"
+				guestName: string = "Ada Lovelace"
+				roomNumber: int = 101
+				checkIn: date = 2026-09-10
+				checkOut: date = 2026-09-12
+				nightsCharged: int = 2
+				totalCharges: decimal = 360.00
+				capturedAmount: decimal = 270.00
+				chargedAmount: decimal = 90.00
+				status: string = "Settled"
+			}
+			response["Send Email"] {
+				accepted: boolean = false
+			}
+		when
+			automation["Folio Mailer"]
+		then
 
 	test["Leaves a folio that has been sent"]
 		given
@@ -87,143 +129,51 @@ sliceTests
 			automation["Folio Mailer"]
 		then
 
-	test["Emails the folio to the guest"]
+	test["Records that the folio was sent"]
 		given
-			domainEvent["Room Booked"] {
-				bookingId: UUID = "bk-001"
-				roomNumber: int = 101
-				email: string = "ada@example.com"
-				checkIn: date = 2026-09-10
-				checkOut: date = 2026-09-12
-				cardToken: string = "tok-visa-4242"
-				nightlyRate: decimal = 180.00
-				totalCost: decimal = 360.00
-				holdAmount: decimal = 270.00
-				authorizationId: string = "auth-001"
-			}
-			domainEvent["Checked In"] {
-				bookingId: UUID = "bk-001"
-				email: string = "ada@example.com"
-				guestName: string = "Ada Lovelace"
-			}
 			domainEvent["Folio Settled"] {
 				bookingId: UUID = "bk-001"
-				nightsCharged: int = 2
 				totalCharges: decimal = 360.00
-				capturedAmount: decimal = 270.00
-				chargedAmount: decimal = 90.00
-				releasedAmount: decimal = 0.00
-			}
-			response["Send Email"] {
-				accepted: boolean = true
 			}
 		when
-			command["Send Folio"] {
+			command["Record Folio Sent"] {
 				bookingId: UUID = "bk-001"
+				email: string = "ada@example.com"
+				messageId: string = "msg-001"
 			}
 		then
 			domainEvent["Folio Sent"] {
 				bookingId: UUID = "bk-001"
 				email: string = "ada@example.com"
+				messageId: string = "msg-001"
 			}
 
-	test["Does nothing for a folio already sent"]
+	test["Does nothing for a folio already recorded as sent"]
 		given
-			domainEvent["Room Booked"] {
-				bookingId: UUID = "bk-001"
-				roomNumber: int = 101
-				email: string = "ada@example.com"
-				checkIn: date = 2026-09-10
-				checkOut: date = 2026-09-12
-				cardToken: string = "tok-visa-4242"
-				nightlyRate: decimal = 180.00
-				totalCost: decimal = 360.00
-				holdAmount: decimal = 270.00
-				authorizationId: string = "auth-001"
-			}
-			domainEvent["Checked In"] {
-				bookingId: UUID = "bk-001"
-				email: string = "ada@example.com"
-				guestName: string = "Ada Lovelace"
-			}
 			domainEvent["Folio Settled"] {
 				bookingId: UUID = "bk-001"
-				nightsCharged: int = 2
 				totalCharges: decimal = 360.00
-				capturedAmount: decimal = 270.00
-				chargedAmount: decimal = 90.00
-				releasedAmount: decimal = 0.00
 			}
 			domainEvent["Folio Sent"] {
 				bookingId: UUID = "bk-001"
 				email: string = "ada@example.com"
+				messageId: string = "msg-001"
 			}
 		when
-			command["Send Folio"] {
+			command["Record Folio Sent"] {
 				bookingId: UUID = "bk-001"
+				email: string = "ada@example.com"
+				messageId: string = "msg-001"
 			}
 		then
 
 	test["Refuses a folio that hasn't been settled"]
-		given
-			domainEvent["Room Booked"] {
-				bookingId: UUID = "bk-001"
-				roomNumber: int = 101
-				email: string = "ada@example.com"
-				checkIn: date = 2026-09-10
-				checkOut: date = 2026-09-12
-				cardToken: string = "tok-visa-4242"
-				nightlyRate: decimal = 180.00
-				totalCost: decimal = 360.00
-				holdAmount: decimal = 270.00
-				authorizationId: string = "auth-001"
-			}
-			domainEvent["Checked In"] {
-				bookingId: UUID = "bk-001"
-				email: string = "ada@example.com"
-				guestName: string = "Ada Lovelace"
-			}
 		when
-			command["Send Folio"] {
+			command["Record Folio Sent"] {
 				bookingId: UUID = "bk-001"
+				email: string = "ada@example.com"
+				messageId: string = "msg-001"
 			}
 		then
 			error folio-not-settled["This folio has not been settled"]
-
-	test["Refuses when the email service doesn't accept the message"]
-		given
-			domainEvent["Room Booked"] {
-				bookingId: UUID = "bk-001"
-				roomNumber: int = 101
-				email: string = "ada@example.com"
-				checkIn: date = 2026-09-10
-				checkOut: date = 2026-09-12
-				cardToken: string = "tok-visa-4242"
-				nightlyRate: decimal = 180.00
-				totalCost: decimal = 360.00
-				holdAmount: decimal = 270.00
-				authorizationId: string = "auth-001"
-			}
-			domainEvent["Checked In"] {
-				bookingId: UUID = "bk-001"
-				email: string = "ada@example.com"
-				guestName: string = "Ada Lovelace"
-			}
-			domainEvent["Folio Settled"] {
-				bookingId: UUID = "bk-001"
-				nightsCharged: int = 2
-				totalCharges: decimal = 360.00
-				capturedAmount: decimal = 270.00
-				chargedAmount: decimal = 90.00
-				releasedAmount: decimal = 0.00
-			}
-			response["Send Email"] {
-				accepted: boolean = false
-			}
-		when
-			command["Send Folio"] {
-				bookingId: UUID = "bk-001"
-			}
-		then
-			error email-not-sent["The folio email could not be sent"]
 ```

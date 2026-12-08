@@ -108,7 +108,9 @@ Each test is one Given / When / Then card. Items inside reuse the
   request/reply service gives a decision, inside a `given` block, e.g.
   `response["Authorize Hold"] { approved: boolean = true, authorizationId:
   string = "auth-001" }`. For a command that calls a service while it decides
-  (Book Room asking the payment gateway to authorize a hold). Like `clock`, it
+  (Book Room asking the payment gateway to authorize a hold), or an automation
+  that calls one before issuing its command (the Folio Mailer sending the folio
+  through the email gateway). Like `clock`, it
   is an input the decision is given, not a recorded fact, so it is not an event
   and renders in its own cyan (`#a5f3fc` fill / `#155e75` stroke). Code
   generation reads it as a stub of the service, which keeps the decision

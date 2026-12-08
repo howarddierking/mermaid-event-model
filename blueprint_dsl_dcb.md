@@ -358,19 +358,22 @@ eventModel
 		settleFolio-->settlementFailed
 
 	automation:System folioMailer["Folio Mailer"]
-	command sendFolio["Send Folio"] {
+	command recordFolioSent["Record Folio Sent"] {
 		bookingId: UUID
+		email: string
+		messageId: string
 	}
-		reads [booked, checkedIn, folioSettled, folioSent] by bookingId
+		reads [folioSettled, folioSent] by bookingId
 	domainEvent folioSent["Folio Sent"] {
 		*bookingId: UUID
 		email: string
+		messageId: string
 		sentAt: timestamp
 	}
 	slice send_folio["Send Folio"]
 		folio-->folioMailer
-		folioMailer-->sendFolio
-		sendFolio-->folioSent
+		folioMailer-->recordFolioSent
+		recordFolioSent-->folioSent
 
 	readModel salesReport["Sales Report"] {
 		totalRevenue: decimal

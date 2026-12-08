@@ -71,6 +71,7 @@ eventModel
 	domainEvent folioSent["Folio Sent"] {
 		*bookingId: UUID
 		email: string
+		messageId: string
 		sentAt: timestamp
 	}
 	slice track_folio["Track Folio"]
