@@ -19,6 +19,7 @@ eventModel
 		*roomNumber: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 		seededThrough: date
 	}
 	automation:System availabilityMaintainer["Availability Maintainer"]
@@ -26,6 +27,7 @@ eventModel
 		roomNumber: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 		fromNight: date
 		throughNight: date
 	}
@@ -34,6 +36,7 @@ eventModel
 		*roomNumber: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 		fromNight: date
 		throughNight: date
 		rolledAt: timestamp
@@ -47,7 +50,7 @@ eventModel
 
 ## Description
 
-The `Availability Maintainer` keeps every room seeded across the booking window. Whenever the `Booking Window` or the `Availability Horizon` changes, it finds each room that is behind the window — never seeded, or `seededThrough` earlier than the window's `requiredThrough` — and issues `Roll Availability` for it with the room's `roomType` and `capacity`, `fromNight` = the window's `weekOf`, `throughNight` = the window's `requiredThrough`. A new week therefore re-rolls every room (which also trims the nights before the new week), and a newly added room is rolled as soon as there is a window. With no window yet, nothing is rolled.
+The `Availability Maintainer` keeps every room seeded across the booking window. Whenever the `Booking Window` or the `Availability Horizon` changes, it finds each room that is behind the window — never seeded, or `seededThrough` earlier than the window's `requiredThrough` — and issues `Roll Availability` for it with the room's `roomType`, `capacity` and `nightlyRate`, `fromNight` = the window's `weekOf`, `throughNight` = the window's `requiredThrough`. A new week therefore re-rolls every room (which also trims the nights before the new week), and a newly added room is rolled as soon as there is a window. With no window yet, nothing is rolled.
 
 `Roll Availability` reads the room's `Room Added` and `Availability Rolled` by `roomNumber`. A room that was never added is refused: `room-not-found`, the same code `Book Room` uses. If the room is already seeded through `throughNight`, nothing is emitted and nothing fails, so a repeated command is harmless. Otherwise it emits `Availability Rolled` with the command's fields and `rolledAt` (the time of the roll, assigned by the system).
 
@@ -61,12 +64,14 @@ sliceTests
 				roomNumber: int = 101
 				roomType: string = "Double"
 				capacity: int = 2
+				nightlyRate: decimal = 180.00
 			}
 		when
 			command["Roll Availability"] {
 				roomNumber: int = 101
 				roomType: string = "Double"
 				capacity: int = 2
+				nightlyRate: decimal = 180.00
 				fromNight: date = 2026-10-12
 				throughNight: date = 2027-04-10
 			}
@@ -75,6 +80,7 @@ sliceTests
 				roomNumber: int = 101
 				roomType: string = "Double"
 				capacity: int = 2
+				nightlyRate: decimal = 180.00
 				fromNight: date = 2026-10-12
 				throughNight: date = 2027-04-10
 			}
@@ -140,6 +146,7 @@ sliceTests
 				roomNumber: int = 101
 				roomType: string = "Double"
 				capacity: int = 2
+				nightlyRate: decimal = 180.00
 			}
 		when
 			automation["Availability Maintainer"]
@@ -148,6 +155,7 @@ sliceTests
 				roomNumber: int = 101
 				roomType: string = "Double"
 				capacity: int = 2
+				nightlyRate: decimal = 180.00
 				fromNight: date = 2026-10-12
 				throughNight: date = 2027-04-10
 			}

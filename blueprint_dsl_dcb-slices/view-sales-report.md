@@ -24,13 +24,11 @@ eventModel
 		totalRevenue: decimal
 		transactionCount: int
 		averageBookingValue: decimal
-		revenueByRoomType: string
 	}
 	ui:Manager sales_ui["Sales Report UI"] {
 		totalRevenue: decimal
 		transactionCount: int
 		averageBookingValue: decimal
-		revenueByRoomType: string
 	}
 	slice view_sales_report["View Sales Report"]
 		folioSettled-->salesReport
@@ -39,20 +37,62 @@ eventModel
 
 ## Description
 
-_Describe the high-level intent of this slice in prose. What user-visible capability does it represent? Why does it matter? When does it run, and what constraint or invariant does it preserve?_
+A Manager sees how much the hotel has taken in on the Sales Report screen. The `Sales Report` is a single row, not keyed by anything, built from every `Folio Settled`:
+
+- `totalRevenue` is the sum of the settled folios' `totalCharges`, what guests actually paid for their stays,
+- `transactionCount` is the number of settled folios,
+- `averageBookingValue` is `totalRevenue` divided by `transactionCount`, rounded to the cent.
+
+Only settled folios count. A booking whose settlement failed has taken no payment yet, and a booking still in progress hasn't been charged. Until the first folio is settled there is nothing to report.
 
 ## Tests
 
 ```mermaid
 sliceTests
-	test["Describe what this test verifies"]
+	test["Reports a settled folio"]
 		given
-			# Preconditions: events that have already occurred,
-			# read models that must be present.
-		when
-			# The command (or signal) under test. Omit `when`
-			# for state-view tests that only project a read model.
+			domainEvent["Folio Settled"] {
+				bookingId: UUID = "bk-001"
+				totalCharges: decimal = 360.00
+			}
 		then
-			# Expected outcomes: emitted events, populated read
-			# models, signals to external systems.
+			readModel["Sales Report"] {
+				totalRevenue: decimal = 360.00
+				transactionCount: int = 1
+				averageBookingValue: decimal = 360.00
+			}
+
+	test["Totals and averages every settled folio"]
+		given
+			domainEvent["Folio Settled"] {
+				bookingId: UUID = "bk-001"
+				totalCharges: decimal = 360.00
+			}
+			domainEvent["Folio Settled"] {
+				bookingId: UUID = "bk-002"
+				totalCharges: decimal = 180.00
+			}
+			domainEvent["Folio Settled"] {
+				bookingId: UUID = "bk-003"
+				totalCharges: decimal = 100.00
+			}
+		then
+			readModel["Sales Report"] {
+				totalRevenue: decimal = 640.00
+				transactionCount: int = 3
+				averageBookingValue: decimal = 213.33
+			}
+
+	test["Counts a failed settlement as no revenue"]
+		given
+			domainEvent["Folio Settlement Failed"] {
+				bookingId: UUID = "bk-001"
+				reason: string = "Card declined"
+			}
+		then
+			none["No bookings have been settled yet"]
+
+	test["Reports nothing before any folio is settled"]
+		then
+			none["No bookings have been settled yet"]
 ```

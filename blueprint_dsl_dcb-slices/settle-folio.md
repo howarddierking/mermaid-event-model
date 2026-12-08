@@ -73,6 +73,38 @@ When both succeed it emits `Folio Settled` with `nightsCharged`, `totalCharges`,
 
 It refuses a booking that hasn't been checked out (`not-checked-out`). A folio already settled, or whose settlement already failed, is left alone: nothing is emitted and nothing fails.
 
+## Services
+
+```yaml
+calls:
+  - name: Capture Hold
+    service: Payment Gateway
+    caller: settleFolio
+    when: >-
+      Always, for the smaller of holdAmount and totalCharges. Capturing less
+      than the hold releases the rest. A reply with approved false records
+      Folio Settlement Failed with capturedAmount 0.
+    request:
+      authorizationId: string
+      amount: decimal
+    reply:
+      approved: boolean
+      declineReason: string
+  - name: Charge Card
+    service: Payment Gateway
+    caller: settleFolio
+    when: >-
+      Only after a successful capture, and only when totalCharges is more than
+      holdAmount, for the difference. A reply with approved false records Folio
+      Settlement Failed with the amount already captured.
+    request:
+      cardToken: string
+      amount: decimal
+    reply:
+      approved: boolean
+      declineReason: string
+```
+
 ## Tests
 
 ```mermaid

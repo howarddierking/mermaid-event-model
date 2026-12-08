@@ -31,7 +31,6 @@ eventModel
 	ui:Guest checkin_ui["Check-in Screen"] {
 		bookingId: UUID
 		email: string
-		guestName: string
 		roomNumber: int
 	}
 	slice view_booking_lookup["View Booking Lookup"]

@@ -21,12 +21,14 @@ eventModel
 		*roomNumber: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 		seededThrough: date
 	}
 	domainEvent availabilityRolled["Availability Rolled"] {
 		*roomNumber: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 		fromNight: date
 		throughNight: date
 		rolledAt: timestamp
@@ -38,7 +40,7 @@ eventModel
 
 ## Description
 
-`Availability Horizon` has one row per room, keyed by `roomNumber`, carrying the `roomType` and `capacity` from `Room Added` and `seededThrough`: the last night the room's availability has been seeded through. A room that has just been added has no `seededThrough` yet. Each `Availability Rolled` for the room sets `seededThrough` to its `throughNight`, if that is later than the current value.
+`Availability Horizon` has one row per room, keyed by `roomNumber`, carrying the `roomType`, `capacity` and `nightlyRate` from `Room Added` and `seededThrough`: the last night the room's availability has been seeded through. A room that has just been added has no `seededThrough` yet. Each `Availability Rolled` for the room sets `seededThrough` to its `throughNight`, if that is later than the current value.
 
 ## Tests
 

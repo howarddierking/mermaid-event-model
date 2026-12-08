@@ -14,7 +14,6 @@ eventModel
 	ui:Guest checkin_ui["Check-in Screen"] {
 		bookingId: UUID
 		email: string
-		guestName: string
 		roomNumber: int
 	}
 	command checkin["Check-in"] {
@@ -40,7 +39,7 @@ eventModel
 
 ## Description
 
-A Guest arriving at the hotel checks in with their `bookingId` and the `email` they booked with. On the Check-in Screen the guest types only those two. The screen fills in `roomNumber` from `Booking Lookup` for the `bookingId` entered, and shows `guestName` back once check-in succeeds.
+A Guest arriving at the hotel checks in with their `bookingId` and the `email` they booked with. On the Check-in Screen the guest types only those two. The screen fills in `roomNumber` from `Booking Lookup` for the `bookingId` entered.
 
 `Check-in` has three consistency branches: the booking's `Room Booked` and `Checked In` by `bookingId`, the guest's `Registered` by `email`, and the room's `Checked Out` and `Room Readied` by `roomNumber`. All three axes are named explicitly in the `reads` clauses, so nothing is derived. Knowing the email the booking was made with is the guest's proof that the booking is theirs.
 
@@ -54,7 +53,7 @@ It refuses, checking in this order:
 
 The dates are compared with today's date in the hotel's time zone, so a guest can check in on any night of the stay: from the `checkIn` date up to, but not including, the `checkOut` date. Tests state today with a `clock["Today"]` given.
 
-On success it emits `Checked In` with the booking's `roomNumber` and `checkOut` date, the guest's name from `Registered` as `guestName`, and `checkedInAt` (the time of check-in, assigned by the system). The Check-in Screen then shows the guest their name and room number.
+On success it emits `Checked In` with the booking's `roomNumber` and `checkOut` date, the guest's name from `Registered` as `guestName`, and `checkedInAt` (the time of check-in, assigned by the system). The Check-in Screen then shows the guest their room number.
 
 ## Tests
 

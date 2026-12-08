@@ -64,6 +64,7 @@ eventModel
 		*night: date
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 		isAvailable: boolean
 	}
 	slice add_room["Add Room"]
@@ -100,6 +101,7 @@ eventModel
 		*roomNumber: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 		seededThrough: date
 	}
 	automation:System availabilityMaintainer["Availability Maintainer"]
@@ -107,6 +109,7 @@ eventModel
 		roomNumber: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 		fromNight: date
 		throughNight: date
 	}
@@ -115,6 +118,7 @@ eventModel
 		*roomNumber: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 		fromNight: date
 		throughNight: date
 		rolledAt: timestamp
@@ -140,6 +144,7 @@ eventModel
 		roomNumber: int
 		roomType: string
 		capacity: int
+		nightlyRate: decimal
 		checkIn: date
 		checkOut: date
 	}
@@ -208,7 +213,6 @@ eventModel
 	ui:Guest checkin_ui["Check-in Screen"] {
 		bookingId: UUID
 		email: string
-		guestName: string
 		roomNumber: int
 	}
 	command checkin["Check-in"] {
@@ -379,13 +383,11 @@ eventModel
 		totalRevenue: decimal
 		transactionCount: int
 		averageBookingValue: decimal
-		revenueByRoomType: string
 	}
 	ui:Manager sales_ui["Sales Report UI"] {
 		totalRevenue: decimal
 		transactionCount: int
 		averageBookingValue: decimal
-		revenueByRoomType: string
 	}
 	slice view_sales_report["View Sales Report"]
 		folioSettled-->salesReport

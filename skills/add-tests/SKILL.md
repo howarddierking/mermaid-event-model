@@ -118,6 +118,18 @@ that is reachable by a slice edge (e.g. the slice's own output event) is
 groundable directly from the snippet as before; `reads` only *adds* to the
 given-inventory, it never removes anything.
 
+**State an outside service's reply with `response[...]`, grounded in `## Services`.**
+When the slice's command or automation calls an outside request/reply service, the
+spec's `## Services` section declares each call: its `name`, `caller`, `when`, and
+`request` / `reply` fields. A test whose behaviour reaches a call adds a
+`response["<name>"]` given carrying the reply, using only fields from that call's
+`reply`, typed as declared. A test that stops before a call (a refusal checked
+earlier) has no `response` for it; that omission is the assertion that the call was
+not made, so don't add one "for completeness". If the behaviour the user describes
+needs a call the Services section doesn't declare, or a reply field it doesn't list,
+raise it as a gap rather than inventing the call. Tests that depend on today's date
+or time state it with a `clock` given, as the slice's existing tests do.
+
 ## The five flow types
 
 Each maps to a canonical `sliceTests` shape (see `blueprint_sliceTests.md`).

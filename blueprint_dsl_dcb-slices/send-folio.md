@@ -55,6 +55,29 @@ Sending comes before recording, so a mailer that stops between the two will send
 
 `Record Folio Sent` reads the booking's `Folio Settled` and `Folio Sent` by `bookingId`. The axis is named explicitly, so nothing is derived. It emits `Folio Sent` with the `email`, the `messageId` and `sentAt` (assigned by the system). A folio already recorded as sent is left alone: nothing is emitted and nothing fails. It refuses a folio that hasn't been settled (`folio-not-settled`).
 
+## Services
+
+```yaml
+calls:
+  - name: Send Email
+    service: Email Gateway
+    caller: folioMailer
+    when: >-
+      For each folio at Settled, before Record Folio Sent is issued. The body is
+      built from the Folio row. bookingId is the idempotency key, so a mailer
+      that stops between sending and recording doesn't email the guest twice.
+      A reply with accepted false issues nothing; the folio is sent on a later
+      pass.
+    request:
+      to: string
+      subject: string
+      body: string
+      idempotencyKey: UUID
+    reply:
+      accepted: boolean
+      messageId: string
+```
+
 ## Tests
 
 ```mermaid

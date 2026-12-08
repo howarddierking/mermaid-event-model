@@ -390,6 +390,26 @@ The [`spec-slices` skill](#claude-code-plugin) stamps out one markdown spec file
 - `## Description` — your prose. Describe the slice's user-visible capability, why it matters, and what invariant it preserves. Edit freely; the skill never overwrites it.
 - `## Tests` — your test specifications, authored in the `sliceTests` DSL inside a `mermaid` fenced block. This section is also user-owned; edit freely.
 
+A slice whose command or automation calls an outside request/reply service adds a fourth, optional section between Description and Tests. The event model doesn't draw these calls, so this is where a code generator finds them:
+
+- `## Services` — a `yaml` fenced block listing each call: its `name`, the `service`, the `caller` (the id of the element that makes the call), `when` it is made and what each reply leads to, and its `request` and `reply` fields, typed with the DSL's field types. A generator emits one interface per service and one method per call, injected into the caller.
+
+```yaml
+calls:
+  - name: Authorize Hold
+    service: Payment Gateway
+    caller: bookRoom
+    when: After every other check passes. Declined refuses with card-declined.
+    request:
+      cardToken: string
+      amount: decimal
+    reply:
+      approved: boolean
+      authorizationId: string
+```
+
+Every `response["<name>"]` in that spec's tests must name a call declared here, using fields from its `reply`; the responses become the generated tests' stubs. Like Description, this section is user-owned and `spec-slices` never overwrites it.
+
 You can author these tests by hand, or drive them with the [`add-tests` skill](#claude-code-plugin): describe the behavior in natural language ("books a room for a registered guest", "rejects a duplicate room number") and the skill infers the flow type, grounds every element and field against the slice's Model snippet, includes only the field subset your description exercises, and appends the result to `## Tests` without touching existing tests. If your description references an attribute the slice's model doesn't carry, it's raised back to you as a completeness gap rather than invented.
 
 Inside `## Tests`, write one or more `test[...]` declarations that exercise the slice. Each test should:
