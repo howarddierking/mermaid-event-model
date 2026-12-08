@@ -42,9 +42,17 @@ eventModel
 		checkOut: date
 		bookedAt: timestamp
 	}
+	domainEvent checkedOut["Checked Out"] {
+		*bookingId: UUID
+		*roomNumber: int
+		*email: string
+		checkOut: date
+		checkedOutAt: timestamp
+	}
 	slice view_room_availability["View Room Availability"]
 		availabilityRolled-->avail
 		booked-->avail
+		checkedOut-->avail
 		avail-->booking_ui
 ```
 
@@ -54,7 +62,7 @@ A prospective Guest searches for a room to stay in, giving the criteria that mat
 
 Two searches are refused as invalid rather than answered: a stay whose `checkOut` is on or before its `checkIn` (a stay is at least one night), and a search with no `roomType`. Neither is an empty result. Nothing failed to match; the question itself is malformed. A blank `roomType` does not mean `Any`. `Any` is an explicit choice, which is why `Add Room` refuses a room type that reads the same.
 
-`Room Availability` is keyed by **(`roomNumber`, `night`)**: one row per room per night, carrying that room's `roomType` and `capacity` alongside `isAvailable`. Availability is a property of a room *on a night*, not of a room, which is why the row is grained this way and why `isAvailable` is meaningful at all. Two events maintain it. `Availability Rolled` seeds a room's nights across `[fromNight, throughNight]`, inclusive at both ends, so the night of `throughNight` is itself available. Each roll also removes that room's nights before `fromNight`, which becomes the new start of the room's calendar; `Room Booked` flips the nights a booking occupies to unavailable. A booking of 10th→12th occupies the nights of the 10th and 11th — **the checkout day is free**, and someone else may arrive that day.
+`Room Availability` is keyed by **(`roomNumber`, `night`)**: one row per room per night, carrying that room's `roomType` and `capacity` alongside `isAvailable`. Availability is a property of a room *on a night*, not of a room, which is why the row is grained this way and why `isAvailable` is meaningful at all. Three events maintain it. `Availability Rolled` seeds a room's nights across `[fromNight, throughNight]`, inclusive at both ends, so the night of `throughNight` is itself available. Each roll also removes that room's nights before `fromNight`, which becomes the new start of the room's calendar; `Room Booked` flips the nights a booking occupies to unavailable. A booking of 10th→12th occupies the nights of the 10th and 11th — **the checkout day is free**, and someone else may arrive that day. `Checked Out` gives back the nights a guest who leaves early no longer needs: from the night of the day they checked out (the date of `checkedOutAt` in the hotel's time zone, taken as UTC in the tests) up to, but not including, the booking's `checkOut`. A checkout on or after the `checkOut` date frees nothing, and the nights already stayed stay occupied. The freed room still has to be cleaned before anyone can check in to it, which `Check-in` enforces.
 
 The query rule is the part most easily implemented backwards, so state it plainly:
 
@@ -404,6 +412,76 @@ sliceTests
 				capacity: int = 2
 				checkIn: date = 2026-08-26
 				checkOut: date = 2026-08-28
+			}
+		then
+			none["No rooms match the requested dates"]
+
+	test["Offers the nights an early checkout gave back"]
+		given
+			domainEvent["Availability Rolled"] {
+				roomNumber: int = 101
+				capacity: int = 2
+				fromNight: date = 2026-08-25
+				throughNight: date = 2027-02-21
+			}
+			domainEvent["Room Booked"] {
+				roomNumber: int = 101
+				checkIn: date = 2026-09-10
+				checkOut: date = 2026-09-14
+			}
+			domainEvent["Checked Out"] {
+				roomNumber: int = 101
+				checkOut: date = 2026-09-14
+				checkedOutAt: timestamp = 2026-09-11T08:00:00Z
+			}
+		when
+			ui["Booking Screen"] {
+				roomType: string = "Any"
+				capacity: int = 2
+				checkIn: date = 2026-09-11
+				checkOut: date = 2026-09-14
+			}
+		then
+			readModel["Room Availability"] {
+				roomNumber: int = 101
+				night: date = 2026-09-11
+				isAvailable: boolean = true
+			}
+			readModel["Room Availability"] {
+				roomNumber: int = 101
+				night: date = 2026-09-12
+				isAvailable: boolean = true
+			}
+			readModel["Room Availability"] {
+				roomNumber: int = 101
+				night: date = 2026-09-13
+				isAvailable: boolean = true
+			}
+
+	test["Keeps the nights already stayed occupied after an early checkout"]
+		given
+			domainEvent["Availability Rolled"] {
+				roomNumber: int = 101
+				capacity: int = 2
+				fromNight: date = 2026-08-25
+				throughNight: date = 2027-02-21
+			}
+			domainEvent["Room Booked"] {
+				roomNumber: int = 101
+				checkIn: date = 2026-09-10
+				checkOut: date = 2026-09-14
+			}
+			domainEvent["Checked Out"] {
+				roomNumber: int = 101
+				checkOut: date = 2026-09-14
+				checkedOutAt: timestamp = 2026-09-11T08:00:00Z
+			}
+		when
+			ui["Booking Screen"] {
+				roomType: string = "Any"
+				capacity: int = 2
+				checkIn: date = 2026-09-10
+				checkOut: date = 2026-09-12
 			}
 		then
 			none["No rooms match the requested dates"]

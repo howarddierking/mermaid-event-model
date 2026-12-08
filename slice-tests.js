@@ -18,7 +18,9 @@ import * as d3 from "d3";
 //               clock["<Label>"] {    (sliceTests-only: the time the test
 //                   date: date = <d>    runs at, e.g. clock["Today"]. For a
 //               }                       decision that depends on the current
-//                                       date or time, which no event carries)
+//                                       date or time, which no event carries.
+//                                       Use `time: timestamp = <t>` instead
+//                                       when the time of day matters)
 //               ...
 //           when                       (optional — omit for state-view tests)
 //               command["<Label>"]

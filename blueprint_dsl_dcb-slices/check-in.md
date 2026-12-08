@@ -30,6 +30,7 @@ eventModel
 		*email: string
 		guestName: string
 		roomNumber: int
+		checkOut: date
 		checkedInAt: timestamp
 	}
 	slice check_in["Check-in"]
@@ -53,7 +54,7 @@ It refuses, checking in this order:
 
 The dates are compared with today's date in the hotel's time zone, so a guest can check in on any night of the stay: from the `checkIn` date up to, but not including, the `checkOut` date. Tests state today with a `clock["Today"]` given.
 
-On success it emits `Checked In` with the booking's `roomNumber`, the guest's name from `Registered` as `guestName`, and `checkedInAt` (the time of check-in, assigned by the system). The Check-in Screen then shows the guest their name and room number.
+On success it emits `Checked In` with the booking's `roomNumber` and `checkOut` date, the guest's name from `Registered` as `guestName`, and `checkedInAt` (the time of check-in, assigned by the system). The Check-in Screen then shows the guest their name and room number.
 
 ## Tests
 
@@ -87,6 +88,7 @@ sliceTests
 				email: string = "ada@example.com"
 				guestName: string = "Ada Lovelace"
 				roomNumber: int = 101
+				checkOut: date = 2026-09-12
 			}
 
 	test["Checks in on a later night of the stay"]
@@ -117,6 +119,7 @@ sliceTests
 				email: string = "ada@example.com"
 				guestName: string = "Ada Lovelace"
 				roomNumber: int = 101
+				checkOut: date = 2026-09-12
 			}
 
 	test["Refuses a booking that doesn't exist"]
@@ -333,5 +336,6 @@ sliceTests
 				email: string = "ada@example.com"
 				guestName: string = "Ada Lovelace"
 				roomNumber: int = 101
+				checkOut: date = 2026-09-14
 			}
 ```

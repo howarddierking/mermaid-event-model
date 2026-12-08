@@ -128,6 +128,7 @@ eventModel
 	slice view_room_availability["View Room Availability"]
 		availabilityRolled-->avail
 		booked-->avail
+		checkedOut-->avail
 		avail-->booking_ui
 
 	ui:Guest booking_ui["Booking Screen"] {
@@ -213,13 +214,16 @@ eventModel
 		*email: string
 		guestName: string
 		roomNumber: int
+		checkOut: date
 		checkedInAt: timestamp
 	}
 	readModel guestRoster["Guest Roster"] {
-		*email: string
+		*bookingId: UUID
+		email: string
 		guestName: string
 		roomNumber: int
 		checkedInAt: timestamp
+		checkOutBy: timestamp
 		isPresent: boolean
 	}
 	slice view_booking_lookup["View Booking Lookup"]
@@ -257,24 +261,41 @@ eventModel
 		hotelProximityTranslator-->guestArrived
 
 	automation:System checkOutAutomation["Check-out Automation"]
-	command checkOut["Checked Out"] {
+	command checkOutDeparted["Check Out Departed Guest"] {
 		bookingId: UUID
+		email: string
 	}
 		reads [checkedIn, checkedOut] by bookingId
+		reads [checkedIn, guestLeft, guestArrived] by email
 	domainEvent checkedOut["Checked Out"] {
 		*bookingId: UUID
 		*roomNumber: int
 		*email: string
+		checkOut: date
 		checkedOutAt: timestamp
 	}
 	slice track_guest_presence["Track Guest Presence"]
 		checkedIn-->guestRoster
 		guestLeft-->guestRoster
 		guestArrived-->guestRoster
+		checkedOut-->guestRoster
 
 	slice check_out_automation["Check-out Automation"]
 		guestRoster-->checkOutAutomation
-		checkOutAutomation-->checkOut
+		checkOutAutomation-->checkOutDeparted
+		checkOutDeparted-->checkedOut
+
+	ui:Guest checkout_ui["Check-out Screen"] {
+		bookingId: UUID
+		email: string
+	}
+	command checkOut["Check Out"] {
+		bookingId: UUID
+		email: string
+	}
+		reads [booked, checkedIn, checkedOut] by bookingId
+	slice check_out["Check Out"]
+		checkout_ui-->checkOut
 		checkOut-->checkedOut
 
 	ui:Guest payment_ui["Payment UI"] {

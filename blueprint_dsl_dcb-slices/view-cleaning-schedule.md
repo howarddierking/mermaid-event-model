@@ -40,6 +40,7 @@ eventModel
 		*bookingId: UUID
 		*roomNumber: int
 		*email: string
+		checkOut: date
 		checkedOutAt: timestamp
 	}
 	slice view_cleaning_schedule["View Cleaning Schedule"]

@@ -327,6 +327,8 @@ sliceTests
 			error too-early-to-check-in["Check-in opens on the first day of the stay"]
 ```
 
+When the time of day matters, state it as a timestamp instead, `clock["Now"] { time: timestamp = 2026-09-12T11:00:00Z }`: the automatic check-out acts only from 11:00 on the guest's checkout date.
+
 A clock is a precondition, not a recorded fact, so it isn't an event and it renders in its own violet. Code generation reads it as the clock the decision is given, which keeps the decision a pure function of its inputs.
 
 ### Expressing that nothing happened

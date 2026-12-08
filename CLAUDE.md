@@ -101,7 +101,9 @@ Each test is one Given / When / Then card. Items inside reuse the
   before their stay begins). It is a precondition, not a recorded fact, so it is
   not an event and renders in its own violet (`#ddd6fe` fill / `#4c1d95`
   stroke). Code generation reads it as the clock the decision is given, which
-  keeps the decision a pure function of its inputs.
+  keeps the decision a pure function of its inputs. When the time of day
+  matters, state it as a timestamp instead: `clock["Now"] { time: timestamp =
+  2026-09-12T11:00:00Z }` (the automatic check-out's 11:00 deadline).
 
 Data-section fields support one **sliceTests-only** extension over `eventModel`:
 an optional example value, `field: type = value` (e.g. `checkIn: date =
