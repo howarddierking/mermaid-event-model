@@ -1,0 +1,32 @@
+{
+  "name": "mermaid-event-model",
+  "owner": {
+    "name": "Howard Dierking"
+  },
+  "metadata": {
+    "description": "Event modeling with the mermaid-event-model DSL: skills to author a model, and bindings that build an application from it."
+  },
+  "plugins": [
+    {
+      "name": "mermaid-event-model",
+      "source": "./",
+      "description": "Skills for authoring Event Model DSL files: the model, its slices, their specs and tests, and completeness checks."
+    },
+    {
+      "name": "event-model-binding-collie",
+      "source": {
+        "source": "github",
+        "repo": "howarddierking/event-model-binding-collie"
+      },
+      "description": "Builds a Go application (collie, PostgreSQL, net/http, Kafka) from an event model, and keeps it in step as the model changes."
+    },
+    {
+      "name": "event-model-binding-axon",
+      "source": {
+        "source": "github",
+        "repo": "howarddierking/event-model-binding-axon"
+      },
+      "description": "Builds a Java application (Axon Framework, Javalin, PostgreSQL, Kafka, React) from an event model, and keeps it in step as the model changes."
+    }
+  ]
+}

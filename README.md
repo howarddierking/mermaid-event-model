@@ -497,10 +497,13 @@ Because columns are a true topological order, the horizontal position of any nod
 
 This repo doubles as a [Claude Code plugin](https://code.claude.com/docs/en/plugins) that exposes authoring skills for Event Model DSL files.
 
-Install it in any project where you're authoring Event Models:
+This repository is also a plugin marketplace. It lists this plugin and the bindings that build
+an application from a model ([collie](https://github.com/howarddierking/event-model-binding-collie)
+for Go, [axon](https://github.com/howarddierking/event-model-binding-axon) for Java):
 
-```
-/plugin install howarddierking/mermaid-event-model
+```bash
+claude plugin marketplace add howarddierking/mermaid-event-model
+claude plugin install mermaid-event-model@mermaid-event-model
 ```
 
 | Skill | Description |
@@ -540,5 +543,6 @@ No bindings exist yet. If you build one, open an issue or PR to have it listed h
 - `<model>-slices/` — per-model directories of slice spec markdown files, written by the `spec-slices` skill.
 - `skills/` — Claude Code skills for DSL authoring (auto-slicing, completeness validation, demo generator).
 - `.claude-plugin/plugin.json` — Manifest that makes this repo installable as a Claude Code plugin.
+- `.claude-plugin/marketplace.json` — The marketplace: this plugin and the binding plugins.
 - `.claude/skills/` — symlink to `skills/` so the same skills also work as local project-scoped commands while developing in this repo.
 - `blueprint_model_only.jpeg`, `blueprint_large.jpg` — the target visuals the renderer approximates.
