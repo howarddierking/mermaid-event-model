@@ -85,7 +85,7 @@ domainEvent checkedIn["Checked In"] {
 
 Read whichever of these matches the pattern the user is describing — they are the canonical examples for each style:
 
-- [`create-event-model/template.md`](../create-event-model/template.md) — aggregate-based hotel booking, shipped with these skills. Use this as the default reference for ordinary CQRS/event-sourcing models. It is the model `create-event-model` seeds new projects with.
+- [`create-event-model/example.md`](../create-event-model/example.md) — aggregate-based hotel booking, shipped with these skills. Use this as the default reference for ordinary CQRS/event-sourcing models. It is the model `create-event-model --example` seeds; by default `create-event-model` seeds a blank skeleton.
 - [`blueprint_dsl_dcb.md`](https://github.com/howarddierking/mermaid-event-model/blob/main/blueprint_dsl_dcb.md) — Dynamic Consistency Boundary variant: no aggregates, commands declare `reads [...]` clauses listing the event types they replay for consistency. Use when the user asks for DCB or "no aggregates".
 - [`blueprint_dsl_fanin.md`](https://github.com/howarddierking/mermaid-event-model/blob/main/blueprint_dsl_fanin.md) — many events updating one read model (a customer activity timeline). Use when modeling a feed, audit log, or aggregated view.
 
@@ -118,5 +118,5 @@ The first ships inside the skills. The other two live in the project repository 
 
 - Generate `slice` declarations (use `/mermaid-event-model:add-slices`).
 - Validate field traceability (use `/mermaid-event-model:validate-completeness`).
-- Seed a project from scratch or reset a file to the canonical reference (use `/mermaid-event-model:create-event-model`).
+- Seed a project from scratch (use `/mermaid-event-model:create-event-model`) or reset a file to the canonical reference (use `/mermaid-event-model:create-event-model --example`).
 - Modify files outside the target DSL file (no renderer or skill changes), except a slice spec's `## Services` section when the user accepts the offer in step 7.
